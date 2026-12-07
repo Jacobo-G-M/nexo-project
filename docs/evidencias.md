@@ -38,10 +38,22 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 
 ## Módulo 3 · TypeScript profundizado
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** reemplazar los estados separados de carga en `App.tsx` por `EstadoCarga<Heroe[]>`, instalar Zod para validar en ejecución el catálogo recibido (`id`, `nombre`, `rol`, `coste` y estadísticas) antes de guardarlo, y comprobar con un fixture con `coste` en texto que la validación lo rechaza y la UI muestra el error.
+
+**Dónde:**
+- `packages/dominio/estado.ts` → tipo discriminado `EstadoCarga<T>` (`cargando` | `error` | `listo`) y type guard `esObjeto(valor: unknown): valor is Record<string, unknown>`.
+- `packages/dominio/catalogoSchema.ts` → esquemas Zod `ArteHeroeSchema`, `HeroeSchema`, `CatalogoSchema` y función `validarCatalogo(payload: unknown): Heroe[]`.
+- `packages/dominio/fixtures/catalogoInvalido.ts` → fixture `catalogoConCosteTexto` con `coste: "18"`.
+- `labs/vite/src/App.tsx`, líneas 9-11, 19-46 y 65-87 → estado único `carga: EstadoCarga<Heroe[]>`, llamada a `validarCatalogo(datos)` antes de pasar a `listo`, modo `?fixture=invalido` para comprobar el rechazo en pantalla y renderizado por discriminante `carga.estado`.
+
+**Cómo se comprueba:**
+- `node --test tests/catalogoSchema.test.ts` → 4 de 4 casos en verde: verifica `esObjeto`, un catálogo válido, el rechazo de `catalogoConCosteTexto` reportando `heroes.0.coste` y el rechazo de payload no objeto (`null`).
+- Validación directa del catálogo en vivo (`/api/nexo/v1/catalogo`) con `validarCatalogo` → 18 héroes validados correctamente.
+- `npm run typecheck` (`tsc --noEmit`) → sin errores; TypeScript obliga a comprobar `carga.estado` antes de leer `carga.datos` o `carga.mensaje`.
+- `npm run build` → `vite v8.4.0` transformó 114 módulos en 136 ms sin errores.
+- En la app (`npm run dev`): al abrir `/?fixture=invalido`, `validarCatalogo` rechaza el coste en texto y la interfaz muestra el error dentro de `role="alert"` con botón `Reintentar`.
+
+**Decisión propia:** separé la validación de runtime en `packages/dominio/catalogoSchema.ts` usando `safeParse` en vez de `parse` para formatear la ruta exacta del campo inválido (`heroes.0.coste`) en un mensaje entendible para la UI; además, conecté `catalogoConCosteTexto` mediante `?fixture=invalido` para poder probar el rechazo de Zod en el navegador sin alterar el flujo normal del catálogo real ni dejar código sin usar. Commit `17c3c8a`.
 
 ## Módulo 3 · Funciones flecha y anónimas
 
