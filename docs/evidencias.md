@@ -27,7 +27,7 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 **Dónde:**
 - `labs/vite/src/TarjetaHeroe.tsx` → componente `TarjetaHeroe({ heroe, onReclutar })`, tipado con `Heroe`, que renderiza la ficha del héroe y el botón `Reclutar` conectado a `onReclutar(heroe)`.
 - `labs/vite/src/App.tsx`, línea 7 → estado local `seleccionado` (`useState<Heroe | null>(null)`).
-- `labs/vite/src/App.tsx`, líneas 23-24 y 27 → título actualizado (`NEXO · Central de Héroes`), mensaje `role="status"` con el héroe elegido y renderizado `<TarjetaHeroe key={heroe.id} heroe={heroe} onReclutar={setSeleccionado} />`.
+- `labs/vite/src/App.tsx`, líneas 44, 48-52 y 67-73 → título actualizado (`NEXO · Central de Héroes`), mensaje `role="status"` con el héroe elegido y renderizado `<TarjetaHeroe key={heroe.id} heroe={heroe} onReclutar={setSeleccionado} />`.
 
 **Cómo se comprueba:**
 - `npm run typecheck` (`tsc --noEmit`) → sin errores de tipos entre `App.tsx` y `TarjetaHeroe.tsx`.
