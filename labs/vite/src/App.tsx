@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { validarCatalogo } from "../../../packages/dominio/catalogoSchema";
 import type { EstadoCarga } from "../../../packages/dominio/estado";
+import { filtrarHeroes } from "../../../packages/dominio/filtrar";
 import { catalogoConCosteTexto } from "../../../packages/dominio/fixtures/catalogoInvalido";
 import type { Heroe } from "../../../packages/dominio/tipos";
 import { TarjetaHeroe } from "./TarjetaHeroe";
@@ -9,6 +10,7 @@ export function App() {
   const [carga, setCarga] = useState<EstadoCarga<Heroe[]>>({
     estado: "cargando",
   });
+  const [busqueda, setBusqueda] = useState("");
   const [seleccionado, setSeleccionado] = useState<Heroe | null>(null);
   const [intento, setIntento] = useState(0);
 
@@ -48,6 +50,9 @@ export function App() {
     return () => controller.abort();
   }, [intento]);
 
+  const visibles =
+    carga.estado === "listo" ? filtrarHeroes(carga.datos, busqueda) : [];
+
   return (
     <main>
       <header>
@@ -73,16 +78,30 @@ export function App() {
         </div>
       ) : (
         <>
-          <h2>{carga.datos.length} héroes disponibles</h2>
-          <div className="catalogo">
-            {carga.datos.map((heroe) => (
-              <TarjetaHeroe
-                key={heroe.id}
-                heroe={heroe}
-                onReclutar={setSeleccionado}
-              />
-            ))}
-          </div>
+          <label htmlFor="buscar-heroe">
+            Buscar héroe:{" "}
+            <input
+              id="buscar-heroe"
+              type="search"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Ej. Bruma"
+            />
+          </label>
+          <h2>{visibles.length} héroes disponibles</h2>
+          {visibles.length === 0 ? (
+            <p role="status">No hay héroes que coincidan con «{busqueda}».</p>
+          ) : (
+            <div className="catalogo">
+              {visibles.map((heroe) => (
+                <TarjetaHeroe
+                  key={heroe.id}
+                  heroe={heroe}
+                  onReclutar={setSeleccionado}
+                />
+              ))}
+            </div>
+          )}
         </>
       )}
     </main>
