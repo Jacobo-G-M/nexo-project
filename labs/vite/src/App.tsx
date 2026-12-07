@@ -1,86 +1,39 @@
-import { lazy, Suspense, useEffect, useState } from "react";
-import { cargarJSON } from "../../../packages/dominio/cargar";
-import { validarCatalogo } from "../../../packages/dominio/catalogoSchema";
-import type { EstadoCarga } from "../../../packages/dominio/estado";
+import { lazy, Suspense, useReducer, useState, type Dispatch } from "react";
+import {
+  equipoReducer,
+  type AccionEquipo,
+} from "../../../packages/dominio/equipoReducer";
 import { etiquetaMision } from "../../../packages/dominio/etiqueta";
 import { filtrarHeroes } from "../../../packages/dominio/filtrar";
-import { catalogoConCosteTexto } from "../../../packages/dominio/fixtures/catalogoInvalido";
-import { reclutar, sumarCreditos } from "../../../packages/dominio/reclutar";
+import { sumarCreditos } from "../../../packages/dominio/reclutar";
 import { resumirEquipo } from "../../../packages/dominio/resumir";
-import type { Heroe, Mision } from "../../../packages/dominio/tipos";
+import type { Heroe } from "../../../packages/dominio/tipos";
 import { TarjetaHeroe } from "./TarjetaHeroe";
+import { useCatalogo } from "./useCatalogo";
 
 const DetalleMision = lazy(() => import("./DetalleMision"));
 
-type DatosCentral = {
-  heroes: Heroe[];
-  misiones: Mision[];
+const API_URL =
+  import.meta.env.VITE_API_URL ||
+  "https://frontend-ucaldas-yanethm.fly.dev/api/nexo/v1";
+
+type PropsCatalogo = {
+  url: string;
+  idsEquipo: number[];
+  despachar: Dispatch<AccionEquipo>;
 };
 
-export function App() {
-  const [carga, setCarga] = useState<EstadoCarga<DatosCentral>>({
-    estado: "cargando",
-  });
-  const [equipo, setEquipo] = useState<Heroe[]>([]);
+function VistaCatalogo({ url, idsEquipo, despachar }: PropsCatalogo) {
+  const { carga, heroes, misiones, cargando, error, reintentar } =
+    useCatalogo(url);
   const [busqueda, setBusqueda] = useState("");
   const [seleccionado, setSeleccionado] = useState<Heroe | null>(null);
   const [mostrarDetalleMision, setMostrarDetalleMision] = useState(false);
-  const [sincronizando, setSincronizando] = useState(false);
-  const [intento, setIntento] = useState(0);
 
-  const onReclutar = (heroe: Heroe) => {
-    setSeleccionado(heroe);
-    setEquipo((actual) => reclutar(actual, heroe));
-  };
+  const equipo = idsEquipo
+    .map((id) => heroes.find((h) => h.id === id))
+    .filter((h): h is Heroe => Boolean(h));
 
-  useEffect(() => {
-    const controller = new AbortController();
-    const url =
-      import.meta.env.VITE_API_URL ||
-      "https://frontend-ucaldas-yanethm.fly.dev/api/nexo/v1";
-
-    const usarFixtureInvalido =
-      new URLSearchParams(window.location.search).get("fixture") === "invalido";
-
-    setCarga({ estado: "cargando" });
-    setSincronizando(true);
-
-    const peticionCatalogo = usarFixtureInvalido
-      ? Promise.resolve<unknown>(catalogoConCosteTexto)
-      : cargarJSON<unknown>(url + "/catalogo", controller.signal);
-
-    const peticionMisiones = cargarJSON<{ results: Mision[] }>(
-      url + "/misiones",
-      controller.signal
-    );
-
-    Promise.all([peticionCatalogo, peticionMisiones])
-      .then(([catalogoRaw, misionesResp]) => {
-        const heroes = validarCatalogo(catalogoRaw);
-        const misiones = Array.isArray(misionesResp.results)
-          ? misionesResp.results
-          : [];
-        if (!controller.signal.aborted) {
-          setCarga({ estado: "listo", datos: { heroes, misiones } });
-        }
-      })
-      .catch((e) => {
-        if (!controller.signal.aborted) {
-          const mensaje = e instanceof Error ? e.message : String(e);
-          setCarga({ estado: "error", mensaje });
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) {
-          setSincronizando(false);
-        }
-      });
-
-    return () => controller.abort();
-  }, [intento]);
-
-  const heroes = carga.estado === "listo" ? carga.datos.heroes : [];
-  const misiones = carga.estado === "listo" ? carga.datos.misiones : [];
   const visibles = filtrarHeroes(heroes, busqueda);
   const creditosEquipo = sumarCreditos(...equipo.map((h) => h.coste));
   const etiqueta = etiquetaMision(misiones[0]);
@@ -89,18 +42,24 @@ export function App() {
       ? resumirEquipo(equipo.length > 0 ? equipo : heroes.slice(0, 3))
       : null;
 
+  const onReclutar = (heroe: Heroe) => {
+    setSeleccionado(heroe);
+    despachar({ tipo: "añadir", id: heroe.id });
+  };
+
+  const onRetirar = (heroe: Heroe) => {
+    despachar({ tipo: "retirar", id: heroe.id });
+  };
+
   return (
-    <main>
-      <header>
-        <p>RETO 04 / MI LABORATORIO</p>
-        <h1>NEXO · Central de Héroes</h1>
-        <p>Tu central empieza aquí. Completa cada paso y mira cómo crece.</p>
-        <p>
-          Misión: <strong>{etiqueta.nombre}</strong> · Presupuesto:{" "}
-          <strong>{etiqueta.presupuesto}</strong> créditos
-          {misiones.length > 0 ? ` (${misiones.length} misiones cargadas)` : ""}
-        </p>
-        {sincronizando && <p role="status">Sincronizando catálogo y misiones…</p>}
+    <section aria-label="Catálogo de héroes">
+      <p>
+        Misión: <strong>{etiqueta.nombre}</strong> · Presupuesto:{" "}
+        <strong>{etiqueta.presupuesto}</strong> créditos
+        {misiones.length > 0 ? ` (${misiones.length} misiones cargadas)` : ""}
+      </p>
+
+      <div>
         <button
           type="button"
           onClick={() => setMostrarDetalleMision((abierto) => !abierto)}
@@ -108,12 +67,11 @@ export function App() {
           {mostrarDetalleMision
             ? "Ocultar detalle de misión"
             : "Ver detalle de misión"}
+        </button>{" "}
+        <button type="button" onClick={reintentar}>
+          Recargar catálogo
         </button>
-        <p>
-          Equipo: <strong>{equipo.length}</strong> / 4 · {creditosEquipo}{" "}
-          créditos
-        </p>
-      </header>
+      </div>
 
       {mostrarDetalleMision && (
         <Suspense fallback={<p role="status">Cargando detalle de misión…</p>}>
@@ -126,7 +84,7 @@ export function App() {
         </Suspense>
       )}
 
-      {equipo.length >= 4 && (
+      {idsEquipo.length >= 4 && (
         <p role="status">Equipo completo: máximo 4 integrantes.</p>
       )}
 
@@ -140,16 +98,17 @@ export function App() {
 
       {seleccionado && (
         <p role="status">
-          Héroe elegido: <strong>{seleccionado.nombre}</strong> ({seleccionado.rol})
+          Héroe elegido: <strong>{seleccionado.nombre}</strong> (
+          {seleccionado.rol})
         </p>
       )}
 
-      {carga.estado === "cargando" ? (
+      {cargando ? (
         <p role="status">Buscando héroes…</p>
-      ) : carga.estado === "error" ? (
+      ) : error ? (
         <div role="alert">
-          <p>{carga.mensaje}</p>
-          <button type="button" onClick={() => setIntento((n) => n + 1)}>
+          <p>{error}</p>
+          <button type="button" onClick={reintentar}>
             Reintentar
           </button>
         </div>
@@ -175,15 +134,61 @@ export function App() {
                   key={heroe.id}
                   heroe={heroe}
                   onReclutar={onReclutar}
-                  enEquipo={equipo.some((h) => h.id === heroe.id)}
-                  deshabilitado={equipo.length >= 4}
+                  onRetirar={onRetirar}
+                  enEquipo={idsEquipo.includes(heroe.id)}
+                  deshabilitado={idsEquipo.length >= 4}
                 />
               ))}
             </div>
           )}
         </>
       )}
-    </main>
+    </section>
   );
 }
 
+export function App() {
+  const [idsEquipo, despachar] = useReducer(equipoReducer, []);
+  const [catalogoVisible, setCatalogoVisible] = useState(true);
+
+  return (
+    <main>
+      <header>
+        <p>RETO 04 / MI LABORATORIO</p>
+        <h1>NEXO · Central de Héroes</h1>
+        <p>Tu central empieza aquí. Completa cada paso y mira cómo crece.</p>
+        <p>
+          Equipo: <strong>{idsEquipo.length}</strong> / 4
+        </p>
+        <div>
+          <button
+            type="button"
+            onClick={() => setCatalogoVisible((visible) => !visible)}
+          >
+            {catalogoVisible ? "Ocultar catálogo" : "Mostrar catálogo"}
+          </button>{" "}
+          {idsEquipo.length > 0 && (
+            <button
+              type="button"
+              onClick={() => despachar({ tipo: "vaciar" })}
+            >
+              Vaciar equipo
+            </button>
+          )}
+        </div>
+      </header>
+
+      {catalogoVisible ? (
+        <VistaCatalogo
+          url={API_URL}
+          idsEquipo={idsEquipo}
+          despachar={despachar}
+        />
+      ) : (
+        <p role="status">
+          Catálogo desmontado. Si había una carga en curso, fue cancelada.
+        </p>
+      )}
+    </main>
+  );
+}

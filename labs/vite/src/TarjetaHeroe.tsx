@@ -3,6 +3,7 @@ import type { Heroe } from "../../../packages/dominio/tipos";
 type Props = {
   heroe: Heroe;
   onReclutar: (heroe: Heroe) => void;
+  onRetirar?: (heroe: Heroe) => void;
   enEquipo?: boolean;
   deshabilitado?: boolean;
 };
@@ -10,6 +11,7 @@ type Props = {
 export function TarjetaHeroe({
   heroe,
   onReclutar,
+  onRetirar,
   enEquipo = false,
   deshabilitado = false,
 }: Props) {
@@ -36,13 +38,19 @@ export function TarjetaHeroe({
         <small>{heroe.rol}</small>
         <h3>{heroe.nombre}</h3>
         <p>{heroe.coste} créditos</p>
-        <button
-          type="button"
-          disabled={enEquipo || deshabilitado}
-          onClick={() => onReclutar(heroe)}
-        >
-          {enEquipo ? "En equipo" : "Reclutar"}
-        </button>
+        {enEquipo && onRetirar ? (
+          <button type="button" onClick={() => onRetirar(heroe)}>
+            Retirar
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={enEquipo || deshabilitado}
+            onClick={() => onReclutar(heroe)}
+          >
+            {enEquipo ? "En equipo" : "Reclutar"}
+          </button>
+        )}
       </div>
     </article>
   );
