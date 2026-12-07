@@ -158,10 +158,20 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 
 ## Módulo 5 · Gestión de estado global
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** completar `equipoReducer` y el tipo `Accion` en `packages/dominio/equipoReducer.ts` manejando solo IDs (`añadir`, `retirar`, `vaciar` y `default`); reemplazar el estado local del equipo sin duplicarlo, derivar integrantes con `heroes.filter(h => ids.includes(h.id))` y extraer el reducer a un proveedor React Context compartido entre catálogo y formación sin almacenar una segunda copia del catálogo remoto.
+
+**Dónde:**
+- `packages/dominio/equipoReducer.ts`, líneas 1-20 → tipo discriminado `Accion` y función pura `equipoReducer(ids, accion)` con tope de 4 integrantes, bloqueo de duplicados, inmutabilidad y rama defensiva `default`.
+- `labs/vite/src/context/EquipoContext.tsx`, líneas 1-28 → `EquipoProvider` (mantiene el único `useReducer(equipoReducer, [])` memorizando `{ ids, dispatch }` con `useMemo`, guardando únicamente IDs y `dispatch`) y hook `useEquipo()` que lanza error si se invoca fuera de `<EquipoProvider>`.
+- `labs/vite/src/App.tsx`, líneas 21-48, 136-166, 168-207 y 209-216 → `App` envuelve `ContenidoCatalogo` en `<EquipoProvider>`; `ContenidoCatalogo` usa `useEquipo()` para vaciar el equipo sin *prop drilling* hacia `VistaCatalogo`; `VistaCatalogo` y `VistaFormacion` consumen el mismo Context, derivando los integrantes con `heroes.filter(h => ids.includes(h.id))`, mostrando resumen/lista en `VistaFormacion` y sincronizando reclutar y retirar entre ambas vistas.
+
+**Cómo se comprueba:**
+- `node --test tests/equipoReducer.test.ts` → 6 de 6 casos en verde (`añadir` inmutable con `Object.freeze`, bloqueo de duplicados y quinto integrante, `retirar` existente e inexistente sin mutar, `vaciar` y rama `default` devolviendo la misma referencia).
+- Suite acumulada (`node --test tests/catalogoSchema.test.ts tests/filtrar.test.ts tests/resumir.test.ts tests/reclutar.test.ts tests/etiqueta.test.ts tests/cargar.test.ts tests/equipoReducer.test.ts`) → 29 de 29 casos en verde en 7 suites.
+- `npm run typecheck` (`tsc --noEmit`) → sin errores; `npm run build` → `vite v8.4.0` transformó 124 módulos en 143 ms (conservando el chunk dinámico `DetalleMision-*.js` de 0.67 kB).
+- En la app (`npm run dev`): reclutar un héroe en el catálogo lo añade inmediatamente a `VistaFormacion` con su coste, potencia y roles; pulsar `Retirar` en `VistaFormacion` vuelve a habilitar `Reclutar` en su `TarjetaHeroe`, y `Vaciar equipo` limpia ambas vistas a la vez.
+
+**Decisión propia:** mantuve `EquipoProvider` en la raíz guardando únicamente `ids: number[]` y `dispatch` mientras `useCatalogo(url)` permanece dentro de `VistaCatalogo`; así el equipo reclutado sobrevive al ocultar y volver a mostrar el catálogo, se conserva la cancelación de peticiones con `AbortController` al desmontar `VistaCatalogo` y el Context nunca duplica los objetos del catálogo remoto, que se derivan en render con `heroes.filter(h => ids.includes(h.id))`. Commit `679e1fc`.
 
 ## Módulo 5 · Formatos de intercambio
 
