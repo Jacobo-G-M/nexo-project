@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import { cargarJSON } from "../../../packages/dominio/cargar";
 import { validarCatalogo } from "../../../packages/dominio/catalogoSchema";
 import type { EstadoCarga } from "../../../packages/dominio/estado";
 import { etiquetaMision } from "../../../packages/dominio/etiqueta";
@@ -6,19 +7,25 @@ import { filtrarHeroes } from "../../../packages/dominio/filtrar";
 import { catalogoConCosteTexto } from "../../../packages/dominio/fixtures/catalogoInvalido";
 import { reclutar, sumarCreditos } from "../../../packages/dominio/reclutar";
 import { resumirEquipo } from "../../../packages/dominio/resumir";
-import type { Heroe } from "../../../packages/dominio/tipos";
+import type { Heroe, Mision } from "../../../packages/dominio/tipos";
 import { TarjetaHeroe } from "./TarjetaHeroe";
 
 const DetalleMision = lazy(() => import("./DetalleMision"));
 
+type DatosCentral = {
+  heroes: Heroe[];
+  misiones: Mision[];
+};
+
 export function App() {
-  const [carga, setCarga] = useState<EstadoCarga<Heroe[]>>({
+  const [carga, setCarga] = useState<EstadoCarga<DatosCentral>>({
     estado: "cargando",
   });
   const [equipo, setEquipo] = useState<Heroe[]>([]);
   const [busqueda, setBusqueda] = useState("");
   const [seleccionado, setSeleccionado] = useState<Heroe | null>(null);
   const [mostrarDetalleMision, setMostrarDetalleMision] = useState(false);
+  const [sincronizando, setSincronizando] = useState(false);
   const [intento, setIntento] = useState(0);
 
   const onReclutar = (heroe: Heroe) => {
@@ -28,28 +35,33 @@ export function App() {
 
   useEffect(() => {
     const controller = new AbortController();
-    setCarga({ estado: "cargando" });
+    const url =
+      import.meta.env.VITE_API_URL ||
+      "https://frontend-ucaldas-yanethm.fly.dev/api/nexo/v1";
 
     const usarFixtureInvalido =
       new URLSearchParams(window.location.search).get("fixture") === "invalido";
 
-    const cargar = usarFixtureInvalido
-      ? Promise.resolve(catalogoConCosteTexto)
-      : fetch(
-          (import.meta.env.VITE_API_URL ||
-            "https://frontend-ucaldas-yanethm.fly.dev/api/nexo/v1") +
-            "/catalogo",
-          { signal: controller.signal }
-        ).then((r) => {
-          if (!r.ok) throw new Error("No pudimos cargar los héroes");
-          return r.json() as Promise<unknown>;
-        });
+    setCarga({ estado: "cargando" });
+    setSincronizando(true);
 
-    cargar
-      .then((datos) => {
-        const heroes = validarCatalogo(datos);
+    const peticionCatalogo = usarFixtureInvalido
+      ? Promise.resolve<unknown>(catalogoConCosteTexto)
+      : cargarJSON<unknown>(url + "/catalogo", controller.signal);
+
+    const peticionMisiones = cargarJSON<{ results: Mision[] }>(
+      url + "/misiones",
+      controller.signal
+    );
+
+    Promise.all([peticionCatalogo, peticionMisiones])
+      .then(([catalogoRaw, misionesResp]) => {
+        const heroes = validarCatalogo(catalogoRaw);
+        const misiones = Array.isArray(misionesResp.results)
+          ? misionesResp.results
+          : [];
         if (!controller.signal.aborted) {
-          setCarga({ estado: "listo", datos: heroes });
+          setCarga({ estado: "listo", datos: { heroes, misiones } });
         }
       })
       .catch((e) => {
@@ -57,21 +69,24 @@ export function App() {
           const mensaje = e instanceof Error ? e.message : String(e);
           setCarga({ estado: "error", mensaje });
         }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setSincronizando(false);
+        }
       });
 
     return () => controller.abort();
   }, [intento]);
 
-  const visibles =
-    carga.estado === "listo" ? filtrarHeroes(carga.datos, busqueda) : [];
+  const heroes = carga.estado === "listo" ? carga.datos.heroes : [];
+  const misiones = carga.estado === "listo" ? carga.datos.misiones : [];
+  const visibles = filtrarHeroes(heroes, busqueda);
   const creditosEquipo = sumarCreditos(...equipo.map((h) => h.coste));
-  const etiqueta = etiquetaMision({
-    nombre: "Apagón en el puerto",
-    presupuesto: 0,
-  });
+  const etiqueta = etiquetaMision(misiones[0]);
   const resumen =
     carga.estado === "listo"
-      ? resumirEquipo(equipo.length > 0 ? equipo : carga.datos.slice(0, 3))
+      ? resumirEquipo(equipo.length > 0 ? equipo : heroes.slice(0, 3))
       : null;
 
   return (
@@ -83,7 +98,9 @@ export function App() {
         <p>
           Misión: <strong>{etiqueta.nombre}</strong> · Presupuesto:{" "}
           <strong>{etiqueta.presupuesto}</strong> créditos
+          {misiones.length > 0 ? ` (${misiones.length} misiones cargadas)` : ""}
         </p>
+        {sincronizando && <p role="status">Sincronizando catálogo y misiones…</p>}
         <button
           type="button"
           onClick={() => setMostrarDetalleMision((abierto) => !abierto)}
