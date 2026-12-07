@@ -73,10 +73,20 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 
 ## Módulo 3 · Recorrer arrays y objetos
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** implementar `resumirEquipo(equipo)` en `packages/dominio/resumir.ts` para recorrer el arreglo de héroes y calcular coste total, potencia redondeada y roles únicos sin mutar la entrada; comprobarla con pruebas unitarias e importarla en `labs/vite/src/App.tsx` para mostrar el resumen en la interfaz.
+
+**Dónde:**
+- `packages/dominio/resumir.ts` → función `resumirEquipo(equipo: Heroe[])`, que recorre `equipo` en una sola pasada con `reduce` acumulando `coste`, `potenciaTotal` (`fuerza + inteligencia + velocidad`) y roles únicos mediante `Set<string>`.
+- `labs/vite/src/App.tsx`, líneas 56-57 → cálculo derivado `const resumen = carga.estado === "listo" ? resumirEquipo(carga.datos.slice(0, 3)) : null`.
+- `labs/vite/src/App.tsx`, líneas 67-72 → renderizado dentro de `<main>` de `{resumen.coste} créditos · {resumen.potencia} de potencia · Roles: {resumen.roles.join(", ")}`.
+
+**Cómo se comprueba:**
+- `node --test tests/resumir.test.ts` → 3 de 3 casos en verde: equipo vacío (`{ coste: 0, potencia: 0, roles: [] }`), suma de coste + potencia redondeada + deduplicación de roles sin mutar `Object.freeze`, y redondeo con un solo héroe.
+- Ejecución directa sobre los 3 primeros héroes reales de `/api/nexo/v1/catalogo` → `{ coste: 75, potencia: 184, roles: ['Vanguardia', 'Control', 'Soporte'] }`.
+- `npm run typecheck` (`tsc --noEmit`) → sin errores; `npm run build` → 116 módulos compilados en 139 ms.
+- En la app (`npm run dev`): tras cargar el catálogo se muestra el resumen de créditos, potencia y roles en `<main>`.
+
+**Decisión propia:** acumulé coste, potencia y roles en un único `reduce` usando `new Set<string>()` en lugar de encadenar varios recorridos (`reduce` + `map` + `filter`) y devolver un arreglo con roles duplicados; además en `App.tsx` también rendericé `resumen.roles.join(", ")` junto a créditos y potencia para exponer en la interfaz las tres propiedades que calcula la función. Commit `8aca49b`.
 
 ## Módulo 3 · Spread y rest
 
