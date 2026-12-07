@@ -3,6 +3,7 @@ import { validarCatalogo } from "../../../packages/dominio/catalogoSchema";
 import type { EstadoCarga } from "../../../packages/dominio/estado";
 import { filtrarHeroes } from "../../../packages/dominio/filtrar";
 import { catalogoConCosteTexto } from "../../../packages/dominio/fixtures/catalogoInvalido";
+import { resumirEquipo } from "../../../packages/dominio/resumir";
 import type { Heroe } from "../../../packages/dominio/tipos";
 import { TarjetaHeroe } from "./TarjetaHeroe";
 
@@ -52,6 +53,8 @@ export function App() {
 
   const visibles =
     carga.estado === "listo" ? filtrarHeroes(carga.datos, busqueda) : [];
+  const resumen =
+    carga.estado === "listo" ? resumirEquipo(carga.datos.slice(0, 3)) : null;
 
   return (
     <main>
@@ -60,6 +63,13 @@ export function App() {
         <h1>NEXO · Central de Héroes</h1>
         <p>Tu central empieza aquí. Completa cada paso y mira cómo crece.</p>
       </header>
+
+      {resumen && (
+        <p>
+          {resumen.coste} créditos · {resumen.potencia} de potencia · Roles:{" "}
+          {resumen.roles.join(", ")}
+        </p>
+      )}
 
       {seleccionado && (
         <p role="status">
