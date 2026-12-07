@@ -107,10 +107,19 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 
 ## Módulo 3 · JavaScript moderno
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** implementar `etiquetaMision(mision?)` en `packages/dominio/etiqueta.ts` usando encadenamiento opcional (`?.`) y fusión nula (`??`) para conservar presupuesto `0` y aplicar `"Sin misión"` / `100` solo ante `null` o `undefined`; integrarla en `labs/vite/src/App.tsx` mostrando `etiqueta.nombre` y `etiqueta.presupuesto`, y añadir un `import()` dinámico para cargar el detalle de la misión bajo demanda al abrirlo.
+
+**Dónde:**
+- `packages/dominio/etiqueta.ts` → `etiquetaMision(mision?)`, aplicando `mision?.nombre ?? "Sin misión"` y `mision?.presupuesto ?? 100`.
+- `labs/vite/src/DetalleMision.tsx` → componente cargado bajo demanda que muestra el detalle de la misión y compara el presupuesto contra el coste actual del equipo.
+- `labs/vite/src/App.tsx`, líneas 12, 68-71, 83-94 y 101-110 → import dinámico `const DetalleMision = lazy(() => import("./DetalleMision"))`, cálculo de `etiqueta = etiquetaMision({ nombre: "Apagón en el puerto", presupuesto: 0 })`, encabezado con nombre y presupuesto, botón alternador y renderizado envuelto en `<Suspense>`.
+
+**Cómo se comprueba:**
+- `node --test tests/etiqueta.test.ts` → 4 de 4 casos en verde: preserva `presupuesto: 0` para `"Apagón en el puerto"`, devuelve `"Sin misión"` y `100` con `undefined` o valores `null`, y conserva `""` y `0` sin confundirlos con nulos.
+- `npm run typecheck` (`tsc --noEmit`) → sin errores; `npm run build` → `vite v8.4.0` generó un chunk separado para el import dinámico: `dist/assets/DetalleMision-glq6lNmP.js` (0.67 kB) aparte del bundle principal `index-*.js`.
+- En la app (`npm run dev`): el encabezado muestra `Apagón en el puerto · Presupuesto: 0 créditos` (conservando el `0`), y solo al pulsar `Ver detalle de misión` se descarga el chunk de `DetalleMision` y aparece el panel.
+
+**Decisión propia:** usé `??` en lugar de `||` precisamente porque en JavaScript `0` es falsy y con `||` un presupuesto de `0` se habría sobrescrito a `100`; para el import dinámico utilicé `React.lazy(() => import("./DetalleMision"))` con `<Suspense>` y un fallback `role="status"` en vez de cargar el detalle en el bundle inicial, logrando code-splitting verificable en `dist/assets/`. Commit `0ab254e`.
 
 ## Módulo 3 · Funciones síncronas y asíncronas
 
