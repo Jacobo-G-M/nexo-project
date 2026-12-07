@@ -57,10 +57,19 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 
 ## Módulo 3 · Funciones flecha y anónimas
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** implementar la función flecha `filtrarHeroes(heroes, texto)` en `packages/dominio/filtrar.ts` usando una función anónima en `filter`, comprobarla con pruebas unitarias, importarla en `labs/vite/src/App.tsx` antes del `return` para renderizar `visibles.map` y conectar el texto de búsqueda a un input controlado con `useState`.
+
+**Dónde:**
+- `packages/dominio/filtrar.ts` → función flecha `filtrarHeroes(heroes: Heroe[], texto: string): Heroe[]` con callback anónimo `(h) => h.nombre.toLocaleLowerCase().includes(textoNormalizado)`.
+- `labs/vite/src/App.tsx`, líneas 13 y 53-54 → estado `busqueda` (`useState("")`) y cálculo derivado `const visibles = carga.estado === "listo" ? filtrarHeroes(carga.datos, busqueda) : []`.
+- `labs/vite/src/App.tsx`, líneas 81-104 → campo controlado `<input id="buscar-heroe" type="search">` con callback flecha `(e) => setBusqueda(e.target.value)`, contador dinámico y renderizado mediante `visibles.map(...)`.
+
+**Cómo se comprueba:**
+- `node --test tests/filtrar.test.ts` → 4 de 4 casos en verde: búsqueda insensible a mayúsculas (`"BRUMA"` → Bruma), recorte de espacios (`"  vol  "` → Voltaria), texto vacío/espacios devolviendo copia nueva sin mutar el array original y arreglo vacío cuando no hay coincidencias.
+- `npm run typecheck` (`tsc --noEmit`) → sin errores; `npm run build` → 115 módulos compilados en 139 ms.
+- En la app (`npm run dev`): al escribir `"BRUMA"` en el buscador solo aparece Bruma; al borrar el texto vuelve a mostrarse el catálogo completo de 18 héroes y si no hay coincidencias aparece un aviso `role="status"`.
+
+**Decisión propia:** en `filtrarHeroes` usé `toLocaleLowerCase().trim()` y devolví una copia `[...heroes]` cuando el filtro está vacío en vez de regresar la misma referencia, evitando efectos secundarios si el consumidor transforma el resultado; en `App.tsx` añadí un estado vacío explícito (`visibles.length === 0`) para diferenciar «sin coincidencias» de un error de carga. Commit `f8ae8f2`.
 
 ## Módulo 3 · Recorrer arrays y objetos
 
