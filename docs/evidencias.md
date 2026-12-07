@@ -22,10 +22,19 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 
 ## Módulo 4 · Primer proyecto React y Vite
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** crear el componente `TarjetaHeroe` en `labs/vite/src/TarjetaHeroe.tsx`, importarlo en `App.tsx` dentro del `.map` del catálogo pasando `heroe` y `onReclutar` como props, mostrar el nombre del héroe seleccionado en la interfaz, comprobar HMR cambiando el título en `npm run dev` y generar la carpeta `dist` con `npm run build`.
+
+**Dónde:**
+- `labs/vite/src/TarjetaHeroe.tsx` → componente `TarjetaHeroe({ heroe, onReclutar })`, tipado con `Heroe`, que renderiza la ficha del héroe y el botón `Reclutar` conectado a `onReclutar(heroe)`.
+- `labs/vite/src/App.tsx`, línea 7 → estado local `seleccionado` (`useState<Heroe | null>(null)`).
+- `labs/vite/src/App.tsx`, líneas 23-24 y 27 → título actualizado (`NEXO · Central de Héroes`), mensaje `role="status"` con el héroe elegido y renderizado `<TarjetaHeroe key={heroe.id} heroe={heroe} onReclutar={setSeleccionado} />`.
+
+**Cómo se comprueba:**
+- `npm run typecheck` (`tsc --noEmit`) → sin errores de tipos entre `App.tsx` y `TarjetaHeroe.tsx`.
+- `npm run build` → `vite v8.4.0` transformó 16 módulos en 108 ms y generó `dist/index.html`, `dist/assets/index-DMH-8Rsr.css` y `dist/assets/index-D7U5Wpt9.js`.
+- En la app (`npm run dev`): cambiar el título o el contenido de la tarjeta se refleja sin recargar la página (HMR), y pulsar `Reclutar` en una tarjeta muestra el nombre y rol del héroe elegido encima del catálogo.
+
+**Decisión propia:** en lugar de dejar `TarjetaHeroe` con un `<h2>` sin estilos y perder el arte del catálogo base, conservé el bloque `.retrato` y el contenedor `.ficha` de `labs/vite/src/style.css`, usando `<h3>` para mantener la jerarquía bajo el `<h2>` del listado y `type="button"` en el botón de reclutar para evitar envíos accidentales en futuros formularios. Commit `8c55cbf`.
 
 ## Módulo 3 · TypeScript profundizado
 
