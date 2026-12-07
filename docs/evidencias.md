@@ -90,10 +90,20 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 
 ## Módulo 3 · Spread y rest
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** implementar en `packages/dominio/reclutar.ts` la función inmutable `reclutar(equipo, heroe)` con operador spread (límite de 4 integrantes y sin duplicados por `id`) y la función `sumarCreditos(...costes)` con parámetro rest; validarlas con pruebas unitarias que detecten mutaciones y conectarlas al estado del equipo en `labs/vite/src/App.tsx` mostrando `equipo.length` en el encabezado.
+
+**Dónde:**
+- `packages/dominio/reclutar.ts` → `reclutar(equipo: Heroe[], heroe: Heroe): Heroe[]` usando `[...equipo, heroe]` y `sumarCreditos(...costes: number[]): number`.
+- `labs/vite/src/App.tsx`, líneas 15 y 20-23 → estado `equipo` (`useState<Heroe[]>([])`) y manejador `onReclutar` que actualiza de forma funcional con `setEquipo((actual) => reclutar(actual, heroe))`.
+- `labs/vite/src/App.tsx`, líneas 63, 75-83 y 126-132 → cálculo `sumarCreditos(...equipo.map((h) => h.coste))`, contador `Equipo: {equipo.length} / 4 · {creditosEquipo} créditos` en `<header>`, aviso de cupo lleno y envío de `onReclutar`, `enEquipo` y `deshabilitado` a `TarjetaHeroe`.
+- `labs/vite/src/TarjetaHeroe.tsx`, líneas 36-42 → botón deshabilitado cuando el héroe ya pertenece al equipo (`En equipo`) o el cupo de 4 está completo.
+
+**Cómo se comprueba:**
+- `node --test tests/reclutar.test.ts` → 4 de 4 casos en verde: comprueba inmutabilidad con `Object.freeze([h1])` (fallaría si se usara `push`), evita duplicar el mismo `id`, bloquea el quinto integrante y verifica `sumarCreditos()` con 0, 1 y múltiples argumentos.
+- `npm run typecheck` (`tsc --noEmit`) → sin errores; `npm run build` → 117 módulos compilados en 137 ms.
+- En la app (`npm run dev`): al reclutar héroes distintos el contador del encabezado sube hasta `4 / 4` sumando sus créditos; pulsar de nuevo el mismo héroe no lo duplica y al llegar a cuatro se muestra el aviso de equipo completo y se deshabilitan los demás botones.
+
+**Decisión propia:** además de conectar `reclutar` en el `onReclutar` de `App.tsx`, integré `sumarCreditos(...equipo.map((h) => h.coste))` en el encabezado y agregué props opcionales `enEquipo` y `deshabilitado` en `TarjetaHeroe` para reflejar visualmente tanto los héroes ya reclutados como el tope de cuatro, sin romper la firma mínima `{ heroe, onReclutar }` del paso 2. Commit `87dca1d`.
 
 ## Módulo 3 · JavaScript moderno
 
