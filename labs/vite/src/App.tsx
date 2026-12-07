@@ -3,6 +3,7 @@ import { validarCatalogo } from "../../../packages/dominio/catalogoSchema";
 import type { EstadoCarga } from "../../../packages/dominio/estado";
 import { filtrarHeroes } from "../../../packages/dominio/filtrar";
 import { catalogoConCosteTexto } from "../../../packages/dominio/fixtures/catalogoInvalido";
+import { reclutar, sumarCreditos } from "../../../packages/dominio/reclutar";
 import { resumirEquipo } from "../../../packages/dominio/resumir";
 import type { Heroe } from "../../../packages/dominio/tipos";
 import { TarjetaHeroe } from "./TarjetaHeroe";
@@ -11,9 +12,15 @@ export function App() {
   const [carga, setCarga] = useState<EstadoCarga<Heroe[]>>({
     estado: "cargando",
   });
+  const [equipo, setEquipo] = useState<Heroe[]>([]);
   const [busqueda, setBusqueda] = useState("");
   const [seleccionado, setSeleccionado] = useState<Heroe | null>(null);
   const [intento, setIntento] = useState(0);
+
+  const onReclutar = (heroe: Heroe) => {
+    setSeleccionado(heroe);
+    setEquipo((actual) => reclutar(actual, heroe));
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -53,8 +60,11 @@ export function App() {
 
   const visibles =
     carga.estado === "listo" ? filtrarHeroes(carga.datos, busqueda) : [];
+  const creditosEquipo = sumarCreditos(...equipo.map((h) => h.coste));
   const resumen =
-    carga.estado === "listo" ? resumirEquipo(carga.datos.slice(0, 3)) : null;
+    carga.estado === "listo"
+      ? resumirEquipo(equipo.length > 0 ? equipo : carga.datos.slice(0, 3))
+      : null;
 
   return (
     <main>
@@ -62,10 +72,19 @@ export function App() {
         <p>RETO 04 / MI LABORATORIO</p>
         <h1>NEXO · Central de Héroes</h1>
         <p>Tu central empieza aquí. Completa cada paso y mira cómo crece.</p>
+        <p>
+          Equipo: <strong>{equipo.length}</strong> / 4 · {creditosEquipo}{" "}
+          créditos
+        </p>
       </header>
+
+      {equipo.length >= 4 && (
+        <p role="status">Equipo completo: máximo 4 integrantes.</p>
+      )}
 
       {resumen && (
         <p>
+          {equipo.length > 0 ? "Resumen del equipo" : "Muestra inicial (3)"}:{" "}
           {resumen.coste} créditos · {resumen.potencia} de potencia · Roles:{" "}
           {resumen.roles.join(", ")}
         </p>
@@ -107,7 +126,9 @@ export function App() {
                 <TarjetaHeroe
                   key={heroe.id}
                   heroe={heroe}
-                  onReclutar={setSeleccionado}
+                  onReclutar={onReclutar}
+                  enEquipo={equipo.some((h) => h.id === heroe.id)}
+                  deshabilitado={equipo.length >= 4}
                 />
               ))}
             </div>
