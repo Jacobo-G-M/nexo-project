@@ -140,10 +140,21 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 
 ## Módulo 4 · Hooks desde cero
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** crear el custom hook `useCatalogo` en `labs/vite/src/useCatalogo.ts` apoyado en `cargarJSON` con estado `cargando`, función de reintento y cancelación al desmontar mediante `AbortController`; sustituir la carga directa de `App.tsx` por `useCatalogo`, permitir desmontar el catálogo para verificar la cancelación en Network, y conectar `equipoReducer` mediante `useReducer`.
+
+**Dónde:**
+- `labs/vite/src/useCatalogo.ts` → custom hook `useCatalogo(urlBase)`, encapsula `EstadoCarga<DatosCentral>`, `useEffect` con `AbortController` y `Promise.all` (`/catalogo` + `/misiones`), validación Zod con `validarCatalogo`, `cargando`, `error` y `reintentar` con `useCallback`.
+- `packages/dominio/equipoReducer.ts` → reducer puro `equipoReducer(ids, accion)` con acciones discriminadas `AccionEquipo` (`añadir`, `retirar`, `vaciar`), respetando el tope de 4 integrantes y evitando duplicados sin mutar el estado.
+- `labs/vite/src/App.tsx`, líneas 26-52, 71-73, 106-114 y 150-192 → `App` gestiona `idsEquipo` con `useReducer(equipoReducer, [])`, botón `Vaciar equipo` y botón `Ocultar catálogo` / `Mostrar catálogo` que desmonta `VistaCatalogo` (donde vive `useCatalogo(url)` con sus botones `Recargar catálogo` y `Reintentar`).
+- `labs/vite/src/TarjetaHeroe.tsx`, líneas 38-50 → permite reclutar (`añadir`) o retirar (`retirar`) un integrante directamente desde su tarjeta.
+
+**Cómo se comprueba:**
+- `node --test tests/equipoReducer.test.ts` → 4 de 4 casos en verde: `añadir` inmutable con `Object.freeze`, bloqueo de duplicados y quinto integrante, `retirar` inmutable y `vaciar` devolviendo `[]`.
+- Suite acumulada (`node --test tests/catalogoSchema.test.ts tests/filtrar.test.ts tests/resumir.test.ts tests/reclutar.test.ts tests/etiqueta.test.ts tests/cargar.test.ts tests/equipoReducer.test.ts`) → 27 de 27 casos en verde.
+- `npm run typecheck` (`tsc --noEmit`) → sin errores; `npm run build` → 123 módulos compilados en 160 ms.
+- En la app (`npm run dev`): pulsar `Recargar catálogo` o `Reintentar` dispara una nueva petición mostrando `Buscando héroes…`; pulsar `Ocultar catálogo` durante una petición lenta (Network con throttling `Slow 3G`) desmonta `VistaCatalogo` y cancela las solicitudes en vuelo en la pestaña Network; reclutar, retirar y vaciar actualizan `idsEquipo` mediante `useReducer`.
+
+**Decisión propia:** separé la vista consumidora de `useCatalogo` en el subcomponente `VistaCatalogo` controlado por el estado `catalogoVisible` en `App` porque si el hook vivía directamente en el componente raíz nunca se desmontaba y no era posible comprobar la cancelación de `AbortController` en Network; además diseñé `equipoReducer` guardando solo IDs (`number[]`) con acciones `añadir`, `retirar` y `vaciar` para mantenerlo alineado con el contrato de `plantillas/web/context/equipo.tsx` del paso 10. Commit `0349550`.
 
 ## Módulo 5 · Gestión de estado global
 
