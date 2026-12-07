@@ -123,10 +123,20 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 
 ## Módulo 3 · Funciones síncronas y asíncronas
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** implementar la función asíncrona `cargarJSON<T>(url, signal?)` en `packages/dominio/cargar.ts` verificando `res.ok` y propagando `AbortSignal`; sustituir `fetch` en `labs/vite/src/App.tsx` por `cargarJSON` conservando `finally` y la cancelación en la limpieza del efecto, y usar `Promise.all` para cargar recursos independientes en paralelo.
+
+**Dónde:**
+- `packages/dominio/cargar.ts` → `cargarJSON<T>(url: string, signal?: AbortSignal): Promise<T>`, lanza `Error(\`Error ${res.status}\`)` si `!res.ok` y parsea la respuesta JSON.
+- `labs/vite/src/App.tsx`, líneas 36-80 → efecto que define `url`, dispara en paralelo `/catalogo` y `/misiones` mediante `Promise.all([peticionCatalogo, peticionMisiones])` compartiendo `controller.signal`, valida los héroes con `validarCatalogo`, maneja errores ignorando abortos, cierra `sincronizando` en `finally` y cancela con `return () => controller.abort()`.
+- `labs/vite/src/App.tsx`, líneas 86 y 98-103 → usa la primera misión real cargada en `etiquetaMision(misiones[0])` y muestra tanto el conteo de misiones cargadas como el estado `sincronizando`.
+
+**Cómo se comprueba:**
+- `node --test tests/cargar.test.ts` → 4 de 4 casos en verde: respuesta 200 OK con JSON parseado, error HTTP 404 lanzando `Error 404`, cancelación vía `AbortController` rechazando con `AbortError` y carga concurrente de dos recursos con `Promise.all`.
+- Ejecución real contra la API v1 con `Promise.all([cargarJSON(.../catalogo), cargarJSON(.../misiones)])` → `18 heroes, 6 misiones`.
+- `npm run typecheck` (`tsc --noEmit`) → sin errores; `npm run build` → 121 módulos compilados en 148 ms.
+- En la app (`npm run dev`): catálogo y misiones cargan en paralelo, una URL errónea muestra el mensaje `Error <status>` con botón `Reintentar`, y desmontar o reintentar aborta las peticiones pendientes sin actualizar estado obsoleto.
+
+**Decisión propia:** aproveché que la API v1 expone tanto `/catalogo` como `/misiones` para cargar ambos recursos independientes en un mismo `Promise.all` compartiendo un único `AbortController`; así evito peticiones en cascada, mantengo la validación Zod de héroes sobre el primer resultado y conecto `etiquetaMision(misiones[0])` con datos reales (mostrando `Sin misión · 100` mientras llega la respuesta). Commit `d55fd95`.
 
 ## Módulo 4 · Hooks desde cero
 
