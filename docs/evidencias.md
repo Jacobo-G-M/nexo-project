@@ -4,10 +4,21 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 
 ## Módulo 3 · Gestores de paquetes
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** configurar el repositorio `nexo-taller` con Node 22.12 o superior, instalar dependencias una sola vez conservando un único lockfile (`package-lock.json`) sin mezclar gestores, documentar la elección y comandos reproducibles en `docs/instalacion.md`, y comprobar la ejecución del laboratorio Vite.
+
+**Dónde:**
+- `package.json` → declara las dependencias (`react`, `react-dom`, `vite`, `typescript`) y los scripts `dev`, `typecheck`, `build` y `preview` que apuntan a `labs/vite/vite.config.ts`.
+- `package-lock.json` → único lockfile versionado en la raíz del proyecto para fijar versiones exactas de dependencias.
+- `docs/instalacion.md` → registra el gestor elegido (`npm`), el motivo, la versión de Node (`v26.12.0`) y las equivalencias reproducibles (`npm ci`, `pnpm install --frozen-lockfile`, `yarn install --immutable`).
+
+**Cómo se comprueba:**
+- `node --version` → `v26.12.0` (superior a 22.12) y `npm --version` → `11.20.0`.
+- `npm install` → `added 27 packages, and audited 28 packages` (0 vulnerabilidades) y creó únicamente `package-lock.json` en la raíz (sin `yarn.lock` ni `pnpm-lock.yaml`).
+- `npm ci` → reinstalación reproducible limpia en verde (27 paquetes, 0 vulnerabilidades).
+- `npm run typecheck` (`tsc --noEmit`) → sin errores; `npm run build` → Vite v8.4.0 compiló 15 módulos correctamente (`dist/index.html` y assets generados).
+- `npm run dev` levanta el laboratorio en Vite (`labs/vite/src/App.tsx`), donde se carga el catálogo de 18 héroes desde la API v1.
+
+**Decisión propia:** elegí `npm` como único gestor porque viene incluido con Node (`v26.12.0`), evita introducir herramientas extra o mezclar lockfiles distintos en el repositorio y garantiza instalaciones idénticas en cualquier entorno versionando `package-lock.json` y validando con `npm ci`. Commit `ed87c4e`.
 
 ## Módulo 4 · Primer proyecto React y Vite
 
