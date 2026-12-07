@@ -1,8 +1,4 @@
-import { lazy, Suspense, useReducer, useState, type Dispatch } from "react";
-import {
-  equipoReducer,
-  type AccionEquipo,
-} from "../../../packages/dominio/equipoReducer";
+import { lazy, Suspense, useState } from "react";
 import { etiquetaMision } from "../../../packages/dominio/etiqueta";
 import { filtrarHeroes } from "../../../packages/dominio/filtrar";
 import { sumarCreditos } from "../../../packages/dominio/reclutar";
@@ -10,6 +6,7 @@ import { resumirEquipo } from "../../../packages/dominio/resumir";
 import type { Heroe } from "../../../packages/dominio/tipos";
 import { TarjetaHeroe } from "./TarjetaHeroe";
 import { useCatalogo } from "./useCatalogo";
+import { EquipoProvider, useEquipo } from "./context/EquipoContext";
 
 const DetalleMision = lazy(() => import("./DetalleMision"));
 
@@ -19,40 +16,35 @@ const API_URL =
 
 type PropsCatalogo = {
   url: string;
-  idsEquipo: number[];
-  despachar: Dispatch<AccionEquipo>;
 };
 
-function VistaCatalogo({ url, idsEquipo, despachar }: PropsCatalogo) {
-  const { carga, heroes, misiones, cargando, error, reintentar } =
+function VistaCatalogo({ url }: PropsCatalogo) {
+  const { heroes, misiones, cargando, error, reintentar } =
     useCatalogo(url);
   const [busqueda, setBusqueda] = useState("");
   const [seleccionado, setSeleccionado] = useState<Heroe | null>(null);
   const [mostrarDetalleMision, setMostrarDetalleMision] = useState(false);
 
-  const equipo = idsEquipo
-    .map((id) => heroes.find((h) => h.id === id))
-    .filter((h): h is Heroe => Boolean(h));
+  const { ids, dispatch } = useEquipo();
+
+  const equipo = heroes.filter(h => ids.includes(h.id));
 
   const visibles = filtrarHeroes(heroes, busqueda);
   const creditosEquipo = sumarCreditos(...equipo.map((h) => h.coste));
   const etiqueta = etiquetaMision(misiones[0]);
-  const resumen =
-    carga.estado === "listo"
-      ? resumirEquipo(equipo.length > 0 ? equipo : heroes.slice(0, 3))
-      : null;
 
   const onReclutar = (heroe: Heroe) => {
     setSeleccionado(heroe);
-    despachar({ tipo: "añadir", id: heroe.id });
+    dispatch({ tipo: "añadir", id: heroe.id });
   };
 
   const onRetirar = (heroe: Heroe) => {
-    despachar({ tipo: "retirar", id: heroe.id });
+    dispatch({ tipo: "retirar", id: heroe.id });
   };
 
   return (
     <section aria-label="Catálogo de héroes">
+      <VistaFormacion heroes={heroes} />
       <p>
         Misión: <strong>{etiqueta.nombre}</strong> · Presupuesto:{" "}
         <strong>{etiqueta.presupuesto}</strong> créditos
@@ -84,17 +76,11 @@ function VistaCatalogo({ url, idsEquipo, despachar }: PropsCatalogo) {
         </Suspense>
       )}
 
-      {idsEquipo.length >= 4 && (
+      {ids.length >= 4 && (
         <p role="status">Equipo completo: máximo 4 integrantes.</p>
       )}
 
-      {resumen && (
-        <p>
-          {equipo.length > 0 ? "Resumen del equipo" : "Muestra inicial (3)"}:{" "}
-          {resumen.coste} créditos · {resumen.potencia} de potencia · Roles:{" "}
-          {resumen.roles.join(", ")}
-        </p>
-      )}
+
 
       {seleccionado && (
         <p role="status">
@@ -135,8 +121,8 @@ function VistaCatalogo({ url, idsEquipo, despachar }: PropsCatalogo) {
                   heroe={heroe}
                   onReclutar={onReclutar}
                   onRetirar={onRetirar}
-                  enEquipo={idsEquipo.includes(heroe.id)}
-                  deshabilitado={idsEquipo.length >= 4}
+                  enEquipo={ids.includes(heroe.id)}
+                  deshabilitado={ids.length >= 4}
                 />
               ))}
             </div>
@@ -147,8 +133,40 @@ function VistaCatalogo({ url, idsEquipo, despachar }: PropsCatalogo) {
   );
 }
 
-export function App() {
-  const [idsEquipo, despachar] = useReducer(equipoReducer, []);
+function VistaFormacion({ heroes }: { heroes: Heroe[] }) {
+  const { ids, dispatch } = useEquipo()
+  const integrantes = heroes.filter(h => ids.includes(h.id))
+  const resumen = resumirEquipo(integrantes)
+
+
+  return (
+    <section aria-label="Formación del equipo">
+      <p>
+        Formación: <strong>{integrantes.length}</strong> / 4
+      </p>
+      {integrantes.length === 0 ? (
+        <p>Aún no hay héroes en formación</p>
+      ) : (
+        <>
+          <p>
+            Resumen del equipo:{" "}
+            {resumen.coste} créditos · {resumen.potencia} de potencia · Roles:{" "}
+            {resumen.roles.join(", ")}
+          </p>
+          <ul>{integrantes.map(h => (
+            <li key={h.id}>
+              <strong>{h.nombre}</strong> - <strong>Rol: </strong>{h.rol} - <strong>{h.coste}</strong> créditos
+              <button type="button" onClick={() => dispatch({ tipo: "retirar", id: h.id })}>Retirar</button>
+            </li>
+          ))}</ul>
+        </>
+      )}
+    </section>
+  )
+}
+
+function ContenidoCatalogo() {
+  const { ids, dispatch } = useEquipo();
   const [catalogoVisible, setCatalogoVisible] = useState(true);
 
   return (
@@ -157,9 +175,7 @@ export function App() {
         <p>RETO 04 / MI LABORATORIO</p>
         <h1>NEXO · Central de Héroes</h1>
         <p>Tu central empieza aquí. Completa cada paso y mira cómo crece.</p>
-        <p>
-          Equipo: <strong>{idsEquipo.length}</strong> / 4
-        </p>
+
         <div>
           <button
             type="button"
@@ -167,22 +183,19 @@ export function App() {
           >
             {catalogoVisible ? "Ocultar catálogo" : "Mostrar catálogo"}
           </button>{" "}
-          {idsEquipo.length > 0 && (
+          {ids.length > 0 && (
             <button
               type="button"
-              onClick={() => despachar({ tipo: "vaciar" })}
+              onClick={() => dispatch({ tipo: "vaciar" })}
             >
               Vaciar equipo
             </button>
           )}
         </div>
       </header>
-
       {catalogoVisible ? (
         <VistaCatalogo
           url={API_URL}
-          idsEquipo={idsEquipo}
-          despachar={despachar}
         />
       ) : (
         <p role="status">
@@ -191,4 +204,13 @@ export function App() {
       )}
     </main>
   );
+}
+
+export function App() {
+  return (
+    <EquipoProvider>
+      <ContenidoCatalogo />
+    </EquipoProvider>
+  )
+
 }
