@@ -1,12 +1,15 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { validarCatalogo } from "../../../packages/dominio/catalogoSchema";
 import type { EstadoCarga } from "../../../packages/dominio/estado";
+import { etiquetaMision } from "../../../packages/dominio/etiqueta";
 import { filtrarHeroes } from "../../../packages/dominio/filtrar";
 import { catalogoConCosteTexto } from "../../../packages/dominio/fixtures/catalogoInvalido";
 import { reclutar, sumarCreditos } from "../../../packages/dominio/reclutar";
 import { resumirEquipo } from "../../../packages/dominio/resumir";
 import type { Heroe } from "../../../packages/dominio/tipos";
 import { TarjetaHeroe } from "./TarjetaHeroe";
+
+const DetalleMision = lazy(() => import("./DetalleMision"));
 
 export function App() {
   const [carga, setCarga] = useState<EstadoCarga<Heroe[]>>({
@@ -15,6 +18,7 @@ export function App() {
   const [equipo, setEquipo] = useState<Heroe[]>([]);
   const [busqueda, setBusqueda] = useState("");
   const [seleccionado, setSeleccionado] = useState<Heroe | null>(null);
+  const [mostrarDetalleMision, setMostrarDetalleMision] = useState(false);
   const [intento, setIntento] = useState(0);
 
   const onReclutar = (heroe: Heroe) => {
@@ -61,6 +65,10 @@ export function App() {
   const visibles =
     carga.estado === "listo" ? filtrarHeroes(carga.datos, busqueda) : [];
   const creditosEquipo = sumarCreditos(...equipo.map((h) => h.coste));
+  const etiqueta = etiquetaMision({
+    nombre: "Apagón en el puerto",
+    presupuesto: 0,
+  });
   const resumen =
     carga.estado === "listo"
       ? resumirEquipo(equipo.length > 0 ? equipo : carga.datos.slice(0, 3))
@@ -73,10 +81,33 @@ export function App() {
         <h1>NEXO · Central de Héroes</h1>
         <p>Tu central empieza aquí. Completa cada paso y mira cómo crece.</p>
         <p>
+          Misión: <strong>{etiqueta.nombre}</strong> · Presupuesto:{" "}
+          <strong>{etiqueta.presupuesto}</strong> créditos
+        </p>
+        <button
+          type="button"
+          onClick={() => setMostrarDetalleMision((abierto) => !abierto)}
+        >
+          {mostrarDetalleMision
+            ? "Ocultar detalle de misión"
+            : "Ver detalle de misión"}
+        </button>
+        <p>
           Equipo: <strong>{equipo.length}</strong> / 4 · {creditosEquipo}{" "}
           créditos
         </p>
       </header>
+
+      {mostrarDetalleMision && (
+        <Suspense fallback={<p role="status">Cargando detalle de misión…</p>}>
+          <DetalleMision
+            nombre={etiqueta.nombre}
+            presupuesto={etiqueta.presupuesto}
+            creditosEquipo={creditosEquipo}
+            integrantes={equipo.length}
+          />
+        </Suspense>
+      )}
 
       {equipo.length >= 4 && (
         <p role="status">Equipo completo: máximo 4 integrantes.</p>
