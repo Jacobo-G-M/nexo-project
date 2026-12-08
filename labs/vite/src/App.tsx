@@ -7,6 +7,7 @@ import type { Heroe } from "../../../packages/dominio/tipos";
 import { TarjetaHeroe } from "./TarjetaHeroe";
 import { useCatalogo } from "./useCatalogo";
 import { EquipoProvider, useEquipo } from "./context/EquipoContext";
+import { serializarFiltros } from "../../../packages/dominio/filtros";
 
 const DetalleMision = lazy(() => import("./DetalleMision"));
 
@@ -21,15 +22,27 @@ type PropsCatalogo = {
 function VistaCatalogo({ url }: PropsCatalogo) {
   const { heroes, misiones, cargando, error, reintentar } =
     useCatalogo(url);
-  const [busqueda, setBusqueda] = useState("");
   const [seleccionado, setSeleccionado] = useState<Heroe | null>(null);
   const [mostrarDetalleMision, setMostrarDetalleMision] = useState(false);
+  const roles = [...new Set(heroes.map(h => h.rol))];
+
+  const [nombre, setNombre] = useState(
+    () => new URLSearchParams(window.location.search).get("nombre") ?? ""
+  );
+  const [rol, setRol] = useState(
+    () => new URLSearchParams(window.location.search).get("rol") ?? ""
+  );
 
   const { ids, dispatch } = useEquipo();
 
   const equipo = heroes.filter(h => ids.includes(h.id));
 
-  const visibles = filtrarHeroes(heroes, busqueda);
+  const visibles = filtrarHeroes(heroes, nombre).filter((h) =>
+    !rol || h.rol.toLocaleLowerCase() === rol.toLocaleLowerCase()
+  );
+  const consulta = serializarFiltros(nombre, rol);
+  const enlace = `${window.location.pathname}?${consulta}`;
+
   const creditosEquipo = sumarCreditos(...equipo.map((h) => h.coste));
   const etiqueta = etiquetaMision(misiones[0]);
 
@@ -100,19 +113,36 @@ function VistaCatalogo({ url }: PropsCatalogo) {
         </div>
       ) : (
         <>
-          <label htmlFor="buscar-heroe">
-            Buscar héroe:{" "}
+          <label htmlFor="filtro-nombre-heroe">
+            Buscar nombre de héroe:{" "}
             <input
-              id="buscar-heroe"
+              id="filtro-nombre-heroe"
               type="search"
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
+              value={nombre}
+              onChange={(e) => setNombre(e.target.value)}
               placeholder="Ej. Bruma"
             />
           </label>
+          <label htmlFor="filtro-rol-heroe">
+            Buscar rol de héroe:{" "}
+            <select
+              id="filtro-rol-heroe"
+              value={rol}
+              onChange={(e) => setRol(e.target.value)}
+            >
+              <option value="">Todos</option>
+              {roles.map(r => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <a href={enlace}>Compartir filtros</a>
           <h2>{visibles.length} héroes disponibles</h2>
           {visibles.length === 0 ? (
-            <p role="status">No hay héroes que coincidan con «{busqueda}».</p>
+            <p role="status">No hay héroes que coincidan con los filtros actuales.</p>
           ) : (
             <div className="catalogo">
               {visibles.map((heroe) => (
@@ -212,5 +242,4 @@ export function App() {
       <ContenidoCatalogo />
     </EquipoProvider>
   )
-
 }
