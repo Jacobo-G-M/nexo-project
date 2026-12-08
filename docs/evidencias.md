@@ -249,10 +249,23 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 
 ## Módulo 4 · Meta-frameworks
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** implementar `rutaHeroe(id)` (devolviendo `/heroes/{id}` y lanzando `Error` ante cero, negativos o decimales) y `EnlaceHeroe({ heroe })` en `apps/web/components/EnlaceHeroe.tsx`; crear la app Next.js en `apps/web` copiando el esqueleto de `plantillas/web`, usar `EnlaceHeroe` en `/catalogo`, crear `loading.tsx`, `error.tsx` y `not-found.tsx`, y verificar navegación, recarga de `/heroes/[id]` y manejo de rutas no encontradas.
+
+**Dónde:**
+- `apps/web/components/EnlaceHeroe.tsx`, líneas 1-11 → `rutaHeroe(id)` valida enteros positivos con `Number.isInteger(id) && id > 0` (lanzando `Error` en caso contrario) y `EnlaceHeroe({ heroe })` renderiza `<Link href={rutaHeroe(heroe.id)}>{heroe.nombre}</Link>`.
+- `apps/web/app/catalogo/page.tsx`, líneas 1, 7-10 y 17-23 → renderiza `EnlaceHeroe` dentro de una lista semántica `<ul>/<li>` hacia las rutas dinámicas `/heroes/[id]`.
+- `apps/web/app/heroes/[id]/page.tsx`, líneas 10-19 → ruta dinámica App Router que resuelve `await params`, convierte `idNum = Number(id)` y llama a `notFound()` de `next/navigation` cuando `!Number.isInteger(idNum) || idNum <= 0`.
+- `apps/web/app/loading.tsx`, líneas 1-7; `apps/web/app/error.tsx`, líneas 1-12 y `apps/web/app/heroes/[id]/not-found.tsx`, líneas 1-10 → archivos de convención del App Router (`role="status"` de carga, *Error Boundary* cliente con `"use client"`, `role="alert"` y botón `reset`, y vista 404 con enlace a `/catalogo`).
+- `eslint.config.js`, líneas 10-17 y `.prettierignore`, líneas 1-7 → excluyen `apps/**` del tooling de la raíz para convivir con la configuración ESLint propia de Next.js.
+
+**Cómo se comprueba:**
+- `npx vitest run tests/enlaceHeroe.test.ts` → 4 de 4 casos en verde (364 ms): genera `/heroes/{id}` para distintos IDs, rechaza con `Error` `0`, negativos, decimales, `NaN` e `Infinity`, valida `href` y texto en `EnlaceHeroe` para `{ id: 73, nombre: "Órbita" }`, y lanza `Error` con ID inválido.
+- Suite acumulada (`npm test`) → `Test Files 11 passed (11)`, `Tests 52 passed (52)` en 956 ms.
+- Raíz: `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm run build` (`127 modules transformed`, 273 ms) → todos en verde.
+- `apps/web`: `npm run lint` → 0 errores/warnings; `npm run build` → Next.js 16.5.1 (Turbopack) compiló en 547 ms, TypeScript sin errores y generó `8/8` páginas más las rutas dinámicas `/heroes/[id]` y `/formacion/[id]`.
+- Comprobación manual en `apps/web` (`npm run dev`): navegar desde `/catalogo` con `EnlaceHeroe` hacia `/heroes/1`, recargar directamente con `F5`, y abrir `/heroes/0`, `/heroes/1.5` o `/heroes/abc` mostrando la vista `not-found.tsx` con vuelta al catálogo.
+
+**Decisión propia:** migré `EnlaceHeroe` de `<a>` a `Link` de `next/link` para aprovechar la navegación cliente sin recarga de Next.js manteniendo `rutaHeroe` como única fuente de validación de enteros positivos; ubiqué `not-found.tsx` dentro de `app/heroes/[id]/` junto a la comprobación `Number.isInteger(idNum) && idNum > 0` con `notFound()` para dar un 404 específico de expedientes, y aislé `apps/**` en el ESLint y Prettier de la raíz para que el laboratorio Vite y la app Next.js convivan sin conflictos de configuración. Commit `49fe8ec`.
 
 ## Módulo 4 · Arquitecturas de rendering
 
