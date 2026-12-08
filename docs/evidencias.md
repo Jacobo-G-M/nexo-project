@@ -175,10 +175,20 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 
 ## Módulo 5 · Formatos de intercambio
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** implementar `serializarFiltros(nombre, rol)` en `packages/dominio/filtros.ts` usando `URLSearchParams` (conservando `ñ`, espacios y `&`, incluyendo ambas claves y admitiendo filtros vacíos); integrarla en `labs/vite/src/App.tsx` inicializando los filtros desde `window.location.search` y renderizando `<a href={enlace}>Compartir filtros</a>`, además de documentar la validación y los límites de `JSON`, `URLSearchParams` y `FormData`.
+
+**Dónde:**
+- `packages/dominio/filtros.ts`, líneas 1-7 → `serializarFiltros(nombre, rol)`, construye `URLSearchParams` fijando siempre las claves `nombre` y `rol` con `.trim()` y devuelve `params.toString()`.
+- `labs/vite/src/App.tsx`, líneas 27-34 y 40-44 → extrae los roles únicos del catálogo, inicializa `nombre` y `rol` desde `new URLSearchParams(window.location.search)` con `?? ""`, encadena el filtro por nombre y rol en `visibles` y construye `enlace = \`${window.location.pathname}?${serializarFiltros(nombre, rol)}\``.
+- `labs/vite/src/App.tsx`, líneas 116-145 → controles `<input id="filtro-nombre-heroe">` y `<select id="filtro-rol-heroe">`, enlace `<a href={enlace}>Compartir filtros</a>` y mensaje de estado vacío para los filtros actuales.
+
+**Cómo se comprueba:**
+- `node --test tests/filtros.test.ts` → 4 de 4 casos en verde: conserva `ñ`, tildes, espacios y `&` al decodificar sin crear claves extra, incluye `nombre` y `rol`, admite filtros vacíos devolviendo `""` (y no `null`) y recorta espacios sobrantes en bordes.
+- Suite acumulada (`node --test tests/catalogoSchema.test.ts tests/filtrar.test.ts tests/resumir.test.ts tests/reclutar.test.ts tests/etiqueta.test.ts tests/cargar.test.ts tests/equipoReducer.test.ts tests/filtros.test.ts`) → 33 de 33 casos en verde en 8 suites.
+- `npm run typecheck` (`tsc --noEmit`) → sin errores; `npm run build` → `vite v8.4.0` transformó 125 módulos en 152 ms.
+- En la app (`npm run dev`): filtrar por nombre (ej. `Raíz`) y rol (`Soporte`) reduce la cuadrícula a quienes cumplen ambos criterios; abrir `Compartir filtros` en una pestaña nueva conserva los parámetros codificados en la URL y restaura automáticamente ambos controles y el listado filtrado.
+
+**Decisión propia:** inicialmente omití las claves vacías con condicionales `if`, pero al decodificar con `URLSearchParams.get()` las pruebas recibían `null` en lugar de `""`; cambié `serializarFiltros` para registrar siempre ambas claves con `.trim()` y encadené el filtro por `rol` en `visibles` para que el enlace compartido restaure tanto los controles como los resultados. Criterios de formatos y límites: **JSON** para recursos estructurados de la API (validado en runtime con Zod en `catalogoSchema.ts`, sin soporte nativo de binarios/`File` ni `Date`), **`URLSearchParams`** para filtros compartibles en URL (todo llega como `string`, visible en historial y con límite de longitud, siempre normalizado con `?? ""`) y **`FormData`** para captura nativa de formularios y archivos (valores `string | File | null` que requieren comprobación de tipo; se integrará en profundidad en el paso de formularios). Commit `c5fe55e`.
 
 ## Módulo 4 · Componentes UI modernos
 
