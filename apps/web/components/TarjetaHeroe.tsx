@@ -1,19 +1,63 @@
+"use client";
+
 import type { Heroe } from "../../../packages/dominio/tipos";
-import { Pendiente } from "./Pendiente";
+import { EnlaceHeroe } from "./EnlaceHeroe";
 
 type Props = {
   heroe: Heroe;
-  seleccionada?: boolean;
+  onReclutar: (heroe: Heroe) => void;
+  onRetirar?: (heroe: Heroe) => void;
+  enEquipo?: boolean;
+  deshabilitado?: boolean;
 };
 
 // Tarjeta de un héroe del catálogo. Recibe los datos por props; no hace peticiones.
-export function TarjetaHeroe({ heroe }: Props) {
+export function TarjetaHeroe({
+  heroe,
+  onReclutar,
+  onRetirar,
+  enEquipo = false,
+  deshabilitado = false,
+}: Props) {
   return (
-    <Pendiente pasos={[2, 15, 36]} titulo={`Tarjeta de ${heroe.nombre}`}>
-      Lleva aquí tu TarjetaHeroe del laboratorio (paso 2): retrato del atlas, rol, coste,
-      estadísticas y botón Reclutar que despacha {"{ tipo: \"añadir\", id }"} al EquipoContext.
-      El nombre enlaza al expediente con EnlaceHeroe (paso 15). Los estilos van en
-      TarjetaHeroe.module.css (paso 36).
-    </Pendiente>
+    <>
+      <article>
+        {heroe.arte && (
+          <div
+            className="retrato"
+            role="img"
+            aria-label={heroe.nombre}
+            style={{
+              backgroundImage: "url(" + heroe.arte.retrato + ")",
+              backgroundSize:
+                heroe.arte.columnas * 100 + "% " + heroe.arte.filas * 100 + "%",
+              backgroundPosition:
+                (heroe.arte.columna / (heroe.arte.columnas - 1)) * 100 +
+                "% " +
+                (heroe.arte.fila / (heroe.arte.filas - 1)) * 100 +
+                "%",
+            }}
+          />
+        )}
+        <div className="ficha">
+          <small>{heroe.rol}</small>
+          <EnlaceHeroe heroe={{ id: heroe.id, nombre: heroe.nombre }} />
+          <p>{heroe.coste} créditos</p>
+          {enEquipo && onRetirar ? (
+            <button type="button" onClick={() => onRetirar(heroe)}>
+              Retirar
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={enEquipo || deshabilitado}
+              onClick={() => onReclutar(heroe)}
+            >
+              {enEquipo ? "En equipo" : "Reclutar"}
+            </button>
+          )}
+        </div>
+      </article>
+    </>
   );
 }

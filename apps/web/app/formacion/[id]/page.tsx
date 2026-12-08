@@ -1,7 +1,13 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { FiltrosCatalogo } from "../../../components/FiltrosCatalogo";
 import { PanelEquipo } from "../../../components/PanelEquipo";
 import { Pendiente } from "../../../components/Pendiente";
+import {
+  cargarCatalogoServidor,
+  extraerHeroes,
+} from "@/lib/catalogoServidor";
+import { API_NEXO } from "@/lib/config";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -10,6 +16,9 @@ type Props = {
 // Formación de un equipo para una misión. La clase tema-formacion cambia el acento a
 // dorado en todo lo que está dentro (paso 31), sin estilos nuevos en los componentes.
 export default async function Formacion({ params }: Props) {
+  const payload = await cargarCatalogoServidor(API_NEXO);
+  const heroes = extraerHeroes(payload);
+
   const { id } = await params;
   const misionId = Number(id);
   return (
@@ -24,11 +33,9 @@ export default async function Formacion({ params }: Props) {
       </Pendiente>
       <div className="dos-columnas">
         <section aria-label="Héroes disponibles">
-          <FiltrosCatalogo />
-          <Pendiente pasos={[17, 25]} titulo="Héroes para reclutar">
-            Reutiliza la lista del catálogo con TarjetaHeroe. El botón Reclutar despacha
-            {" { tipo: \"añadir\", id } "} y marca la tarjeta como seleccionada.
-          </Pendiente>
+          <Suspense fallback={<p role="status">Cargando filtros…</p>}>
+            <FiltrosCatalogo heroes={heroes} />
+          </Suspense>
         </section>
         <PanelEquipo misionId={misionId} />
       </div>
