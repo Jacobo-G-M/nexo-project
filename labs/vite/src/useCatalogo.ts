@@ -11,10 +11,12 @@ export type DatosCentral = {
 };
 
 export function useCatalogo(urlBase: string) {
-  const [carga, setCarga] = useState<EstadoCarga<DatosCentral>>({
-    estado: "cargando",
-  });
   const [intento, setIntento] = useState(0);
+  const claveActual = `${urlBase}#${intento}`;
+  const [resuelto, setResuelto] = useState<{
+    clave: string;
+    carga: EstadoCarga<DatosCentral>;
+  } | null>(null);
 
   const reintentar = useCallback(() => {
     setIntento((n) => n + 1);
@@ -24,8 +26,6 @@ export function useCatalogo(urlBase: string) {
     const controller = new AbortController();
     const usarFixtureInvalido =
       new URLSearchParams(window.location.search).get("fixture") === "invalido";
-
-    setCarga({ estado: "cargando" });
 
     const peticionCatalogo = usarFixtureInvalido
       ? Promise.resolve<unknown>(catalogoConCosteTexto)
@@ -43,18 +43,27 @@ export function useCatalogo(urlBase: string) {
           ? misionesResp.results
           : [];
         if (!controller.signal.aborted) {
-          setCarga({ estado: "listo", datos: { heroes, misiones } });
+          setResuelto({
+            clave: claveActual,
+            carga: { estado: "listo", datos: { heroes, misiones } },
+          });
         }
       })
       .catch((e) => {
         if (!controller.signal.aborted) {
           const mensaje = e instanceof Error ? e.message : String(e);
-          setCarga({ estado: "error", mensaje });
+          setResuelto({
+            clave: claveActual,
+            carga: { estado: "error", mensaje },
+          });
         }
       });
 
     return () => controller.abort();
-  }, [urlBase, intento]);
+  }, [urlBase, claveActual]);
+
+  const carga: EstadoCarga<DatosCentral> =
+    resuelto?.clave === claveActual ? resuelto.carga : { estado: "cargando" };
 
   return {
     carga,

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 import React, { type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
@@ -44,7 +44,11 @@ function cargarEstadoCatalogo(): (props: PropsEstadoCatalogo) => ReactElement {
     exportsObj
   );
 
-  return (moduleObj.exports as { EstadoCatalogo: (p: PropsEstadoCatalogo) => ReactElement }).EstadoCatalogo;
+  return (
+    moduleObj.exports as {
+      EstadoCatalogo: (p: PropsEstadoCatalogo) => ReactElement;
+    }
+  ).EstadoCatalogo;
 }
 
 function buscarBotones(nodo: ReactNode): BotonElement[] {
@@ -52,7 +56,8 @@ function buscarBotones(nodo: ReactNode): BotonElement[] {
   if (Array.isArray(nodo)) return nodo.flatMap(buscarBotones);
 
   const el = nodo as ReactElement<{ children?: ReactNode }>;
-  const propios: BotonElement[] = el.type === "button" ? [el as BotonElement] : [];
+  const propios: BotonElement[] =
+    el.type === "button" ? [el as BotonElement] : [];
   return [...propios, ...buscarBotones(el.props?.children)];
 }
 

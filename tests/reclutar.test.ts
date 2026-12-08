@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 import { reclutar, sumarCreditos } from "../packages/dominio/reclutar.ts";
 import type { Heroe } from "../packages/dominio/tipos.ts";
 

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 import { serializarFiltros } from "../packages/dominio/filtros.ts";
 
 describe("Módulo 5 · Formatos de intercambio (serializarFiltros)", () => {

@@ -25,7 +25,10 @@ const textos = {
 
 const alias = process.env.NEXO_ALIAS;
 const clave = process.env.NEXO_CLAVE;
-test.skip(!alias || !clave, "Define NEXO_ALIAS y NEXO_CLAVE con una cuenta de prueba propia.");
+test.skip(
+  !alias || !clave,
+  "Define NEXO_ALIAS y NEXO_CLAVE con una cuenta de prueba propia."
+);
 
 async function ingresar(page: Page) {
   await page.goto("/ingresar");
@@ -34,11 +37,13 @@ async function ingresar(page: Page) {
   await page.getByRole("button", { name: textos.ingresar }).click();
   await expect(
     page.getByRole("button", { name: textos.salir }),
-    "Después de ingresar debe verse un botón «Salir». Revisa iniciarSesion y el Context de sesión.",
+    "Después de ingresar debe verse un botón «Salir». Revisa iniciarSesion y el Context de sesión."
   ).toBeVisible();
 }
 
-test("flujo completo: crear, recuperar, editar y eliminar un equipo", async ({ page }) => {
+test("flujo completo: crear, recuperar, editar y eliminar un equipo", async ({
+  page,
+}) => {
   const nombre = `Prueba ${Date.now().toString(36)}`;
   const nuevoNombre = `${nombre} editado`;
 
@@ -49,7 +54,10 @@ test("flujo completo: crear, recuperar, editar y eliminar un equipo", async ({ p
   await test.step("2. Reclutar dos héroes en la formación de la misión 1", async () => {
     await page.goto("/formacion/1");
     const botones = page.getByRole("button", { name: textos.reclutar });
-    await expect(botones.first(), "No hay botones «Reclutar»: revisa que el catálogo cargue en /formacion/1.").toBeVisible();
+    await expect(
+      botones.first(),
+      "No hay botones «Reclutar»: revisa que el catálogo cargue en /formacion/1."
+    ).toBeVisible();
     await botones.nth(0).click();
     await botones.nth(1).click();
   });
@@ -59,7 +67,7 @@ test("flujo completo: crear, recuperar, editar y eliminar un equipo", async ({ p
     await page.getByRole("button", { name: textos.guardarEquipo }).click();
     await expect(
       page.getByRole("status").filter({ hasText: textos.equipoGuardado }),
-      "Después de guardar debe aparecer un mensaje con role=\"status\". Si ves un error, léelo: viene de la API.",
+      'Después de guardar debe aparecer un mensaje con role="status". Si ves un error, léelo: viene de la API.'
     ).toBeVisible();
   });
 
@@ -69,7 +77,7 @@ test("flujo completo: crear, recuperar, editar y eliminar un equipo", async ({ p
     await page.goto("/equipos");
     await expect(
       page.getByText(nombre, { exact: true }),
-      "El equipo no aparece tras recargar: /equipos debe consultar la API, no un estado local.",
+      "El equipo no aparece tras recargar: /equipos debe consultar la API, no un estado local."
     ).toBeVisible();
   });
 
@@ -85,16 +93,20 @@ test("flujo completo: crear, recuperar, editar y eliminar un equipo", async ({ p
   await test.step("6. Eliminar el equipo", async () => {
     const editado = page.getByRole("listitem").filter({ hasText: nuevoNombre });
     await editado.getByRole("button", { name: textos.eliminar }).click();
-    const confirmar = page.getByRole("dialog").getByRole("button", { name: textos.confirmarEliminar });
+    const confirmar = page
+      .getByRole("dialog")
+      .getByRole("button", { name: textos.confirmarEliminar });
     if (await confirmar.isVisible().catch(() => false)) await confirmar.click();
     await expect(
       page.getByText(nuevoNombre, { exact: true }),
-      "El equipo sigue en la lista: después de DELETE (204) vuelve a consultar GET /equipos.",
+      "El equipo sigue en la lista: después de DELETE (204) vuelve a consultar GET /equipos."
     ).toHaveCount(0);
   });
 
   await test.step("7. Cerrar sesión", async () => {
     await page.getByRole("button", { name: textos.salir }).click();
-    await expect(page.getByRole("link", { name: textos.ingresar })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: textos.ingresar })
+    ).toBeVisible();
   });
 });

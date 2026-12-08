@@ -14,7 +14,7 @@ export function equipoReducer(ids: number[], accion: Accion): number[] {
       return ids.filter((id) => id !== accion.id);
     case "vaciar":
       return [];
-    default: 
+    default:
       return ids;
   }
 }

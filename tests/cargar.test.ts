@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { afterEach, describe, it } from "node:test";
+import { afterEach, describe, it } from "vitest";
 import { cargarJSON } from "../packages/dominio/cargar.ts";
 
 const fetchOriginal = globalThis.fetch;
@@ -11,14 +11,17 @@ afterEach(() => {
 describe("Módulo 3 · Funciones síncronas y asíncronas (cargarJSON)", () => {
   it("devuelve el JSON parseado cuando la respuesta es 200 OK", async () => {
     globalThis.fetch = (async () =>
-      new Response(JSON.stringify({ heroes: [{ id: 1, nombre: "Voltaria" }] }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      })) as typeof fetch;
+      new Response(
+        JSON.stringify({ heroes: [{ id: 1, nombre: "Voltaria" }] }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }
+      )) as typeof fetch;
 
-    const datos = await cargarJSON<{ heroes: { id: number; nombre: string }[] }>(
-      "https://ejemplo.local/catalogo"
-    );
+    const datos = await cargarJSON<{
+      heroes: { id: number; nombre: string }[];
+    }>("https://ejemplo.local/catalogo");
 
     assert.equal(datos.heroes.length, 1);
     assert.equal(datos.heroes[0].nombre, "Voltaria");
@@ -44,7 +47,10 @@ describe("Módulo 3 · Funciones síncronas y asíncronas (cargarJSON)", () => {
         });
       })) as typeof fetch;
 
-    const promesa = cargarJSON("https://ejemplo.local/lento", controller.signal);
+    const promesa = cargarJSON(
+      "https://ejemplo.local/lento",
+      controller.signal
+    );
     controller.abort();
 
     await assert.rejects(() => promesa, { name: "AbortError" });
@@ -67,8 +73,12 @@ describe("Módulo 3 · Funciones síncronas y asíncronas (cargarJSON)", () => {
     }) as typeof fetch;
 
     const [catalogo, misiones] = await Promise.all([
-      cargarJSON<{ heroes: { id: number }[] }>("https://ejemplo.local/catalogo"),
-      cargarJSON<{ results: { id: number }[] }>("https://ejemplo.local/misiones"),
+      cargarJSON<{ heroes: { id: number }[] }>(
+        "https://ejemplo.local/catalogo"
+      ),
+      cargarJSON<{ results: { id: number }[] }>(
+        "https://ejemplo.local/misiones"
+      ),
     ]);
 
     assert.equal(urlsSolicitadas.length, 2);

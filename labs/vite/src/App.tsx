@@ -6,7 +6,8 @@ import { resumirEquipo } from "../../../packages/dominio/resumir";
 import type { Heroe } from "../../../packages/dominio/tipos";
 import { TarjetaHeroe } from "./TarjetaHeroe";
 import { useCatalogo } from "./useCatalogo";
-import { EquipoProvider, useEquipo } from "./context/EquipoContext";
+import { EquipoProvider } from "./context/EquipoContext";
+import { useEquipo } from "./context/equipoContexto";
 import { serializarFiltros } from "../../../packages/dominio/filtros";
 import { EstadoCatalogo } from "./EstadoCatalogo";
 
@@ -21,11 +22,10 @@ type PropsCatalogo = {
 };
 
 function VistaCatalogo({ url }: PropsCatalogo) {
-  const { carga, heroes, misiones, error, reintentar } =
-    useCatalogo(url);
+  const { carga, heroes, misiones, error, reintentar } = useCatalogo(url);
   const [seleccionado, setSeleccionado] = useState<Heroe | null>(null);
   const [mostrarDetalleMision, setMostrarDetalleMision] = useState(false);
-  const roles = [...new Set(heroes.map(h => h.rol))];
+  const roles = [...new Set(heroes.map((h) => h.rol))];
 
   const [nombre, setNombre] = useState(
     () => new URLSearchParams(window.location.search).get("nombre") ?? ""
@@ -36,10 +36,10 @@ function VistaCatalogo({ url }: PropsCatalogo) {
 
   const { ids, dispatch } = useEquipo();
 
-  const equipo = heroes.filter(h => ids.includes(h.id));
+  const equipo = heroes.filter((h) => ids.includes(h.id));
 
-  const visibles = filtrarHeroes(heroes, nombre).filter((h) =>
-    !rol || h.rol.toLocaleLowerCase() === rol.toLocaleLowerCase()
+  const visibles = filtrarHeroes(heroes, nombre).filter(
+    (h) => !rol || h.rol.toLocaleLowerCase() === rol.toLocaleLowerCase()
   );
   const consulta = serializarFiltros(nombre, rol);
   const enlace = `${window.location.pathname}?${consulta}`;
@@ -134,7 +134,7 @@ function VistaCatalogo({ url }: PropsCatalogo) {
               onChange={(e) => setRol(e.target.value)}
             >
               <option value="">Todos</option>
-              {roles.map(r => (
+              {roles.map((r) => (
                 <option key={r} value={r}>
                   {r}
                 </option>
@@ -166,10 +166,9 @@ function VistaCatalogo({ url }: PropsCatalogo) {
 }
 
 function VistaFormacion({ heroes }: { heroes: Heroe[] }) {
-  const { ids, dispatch } = useEquipo()
-  const integrantes = heroes.filter(h => ids.includes(h.id))
-  const resumen = resumirEquipo(integrantes)
-
+  const { ids, dispatch } = useEquipo();
+  const integrantes = heroes.filter((h) => ids.includes(h.id));
+  const resumen = resumirEquipo(integrantes);
 
   return (
     <section aria-label="Formación del equipo">
@@ -181,20 +180,27 @@ function VistaFormacion({ heroes }: { heroes: Heroe[] }) {
       ) : (
         <>
           <p>
-            Resumen del equipo:{" "}
-            {resumen.coste} créditos · {resumen.potencia} de potencia · Roles:{" "}
-            {resumen.roles.join(", ")}
+            Resumen del equipo: {resumen.coste} créditos · {resumen.potencia} de
+            potencia · Roles: {resumen.roles.join(", ")}
           </p>
-          <ul>{integrantes.map(h => (
-            <li key={h.id}>
-              <strong>{h.nombre}</strong> - <strong>Rol: </strong>{h.rol} - <strong>{h.coste}</strong> créditos
-              <button type="button" onClick={() => dispatch({ tipo: "retirar", id: h.id })}>Retirar</button>
-            </li>
-          ))}</ul>
+          <ul>
+            {integrantes.map((h) => (
+              <li key={h.id}>
+                <strong>{h.nombre}</strong> - <strong>Rol: </strong>
+                {h.rol} - <strong>{h.coste}</strong> créditos
+                <button
+                  type="button"
+                  onClick={() => dispatch({ tipo: "retirar", id: h.id })}
+                >
+                  Retirar
+                </button>
+              </li>
+            ))}
+          </ul>
         </>
       )}
     </section>
-  )
+  );
 }
 
 function ContenidoCatalogo() {
@@ -216,19 +222,14 @@ function ContenidoCatalogo() {
             {catalogoVisible ? "Ocultar catálogo" : "Mostrar catálogo"}
           </button>{" "}
           {ids.length > 0 && (
-            <button
-              type="button"
-              onClick={() => dispatch({ tipo: "vaciar" })}
-            >
+            <button type="button" onClick={() => dispatch({ tipo: "vaciar" })}>
               Vaciar equipo
             </button>
           )}
         </div>
       </header>
       {catalogoVisible ? (
-        <VistaCatalogo
-          url={API_URL}
-        />
+        <VistaCatalogo url={API_URL} />
       ) : (
         <p role="status">
           Catálogo desmontado. Si había una carga en curso, fue cancelada.
@@ -243,5 +244,5 @@ export function App() {
     <EquipoProvider>
       <ContenidoCatalogo />
     </EquipoProvider>
-  )
+  );
 }

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 import { etiquetaMision } from "../packages/dominio/etiqueta.ts";
 
 describe("Módulo 3 · JavaScript moderno (etiquetaMision)", () => {

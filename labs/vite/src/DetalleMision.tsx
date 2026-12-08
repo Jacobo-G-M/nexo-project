@@ -23,8 +23,8 @@ export default function DetalleMision({
       </p>
       {excedePresupuesto ? (
         <p role="status">
-          El equipo supera el presupuesto actual en {creditosEquipo - presupuesto}{" "}
-          créditos.
+          El equipo supera el presupuesto actual en{" "}
+          {creditosEquipo - presupuesto} créditos.
         </p>
       ) : (
         <p role="status">

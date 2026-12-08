@@ -1,1 +1,79 @@
-*{box-sizing:border-box}body{margin:0;background:#0c181a;color:#eef5ec;font:16px/1.6 system-ui}main{max-width:1100px;margin:auto;padding:40px 24px}header{padding:40px 0 60px;border-bottom:1px solid #415755}header>p:first-child{color:#c9ee85;letter-spacing:.15em;font-size:12px}h1{font-size:clamp(48px,10vw,90px);line-height:1;margin:24px 0}h2{margin-top:40px}.catalogo{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px}article{background:#172c2e;border-radius:12px;overflow:hidden;transition:transform .2s}article:hover{transform:translateY(-4px)}.retrato{aspect-ratio:1;background-repeat:no-repeat}.ficha{padding:20px}h3{font-size:25px;margin:8px 0}small{color:#c9ee85}button{padding:12px 20px;background:#c9ee85;border:0;border-radius:6px;font:inherit;cursor:pointer}button:focus-visible{outline:3px solid white;outline-offset:4px}@media(prefers-reduced-motion:reduce){article{transition:none}article:hover{transform:none}}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #0c181a;
+  color: #eef5ec;
+  font: 16px/1.6 system-ui;
+}
+main {
+  max-width: 1100px;
+  margin: auto;
+  padding: 40px 24px;
+}
+header {
+  padding: 40px 0 60px;
+  border-bottom: 1px solid #415755;
+}
+header > p:first-child {
+  color: #c9ee85;
+  letter-spacing: 0.15em;
+  font-size: 12px;
+}
+h1 {
+  font-size: clamp(48px, 10vw, 90px);
+  line-height: 1;
+  margin: 24px 0;
+}
+h2 {
+  margin-top: 40px;
+}
+.catalogo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 20px;
+}
+article {
+  background: #172c2e;
+  border-radius: 12px;
+  overflow: hidden;
+  transition: transform 0.2s;
+}
+article:hover {
+  transform: translateY(-4px);
+}
+.retrato {
+  aspect-ratio: 1;
+  background-repeat: no-repeat;
+}
+.ficha {
+  padding: 20px;
+}
+h3 {
+  font-size: 25px;
+  margin: 8px 0;
+}
+small {
+  color: #c9ee85;
+}
+button {
+  padding: 12px 20px;
+  background: #c9ee85;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  cursor: pointer;
+}
+button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  article {
+    transition: none;
+  }
+  article:hover {
+    transform: none;
+  }
+}

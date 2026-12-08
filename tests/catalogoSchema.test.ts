@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 import { esObjeto } from "../packages/dominio/estado.ts";
 import { validarCatalogo } from "../packages/dominio/catalogoSchema.ts";
 import { catalogoConCosteTexto } from "../packages/dominio/fixtures/catalogoInvalido.ts";

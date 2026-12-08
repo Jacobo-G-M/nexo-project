@@ -6,7 +6,13 @@ export type Heroe = {
   fuerza: number;
   inteligencia: number;
   velocidad: number;
-  arte?: { retrato: string; columna: number; fila: number; columnas: number; filas: number };
+  arte?: {
+    retrato: string;
+    columna: number;
+    fila: number;
+    columnas: number;
+    filas: number;
+  };
 };
 
 export type Mision = {
