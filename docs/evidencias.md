@@ -231,10 +231,21 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 
 ## Módulo 3 · Testing frontend
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** implementar `probarReducer(reducer)` en `tests/equipo.contrato.ts` devolviendo `true` cuando el reducer recibido cumple todas las reglas (`añadir`, `retirar`, `vaciar`, sin duplicados, máximo 4 y sin mutar el array original) y `false` si falla o lanza; llevar los casos a `tests/equipo.test.ts` con Vitest contra `equipoReducer` del paso 10 y comprobar con `npm test` que distinguen una implementación correcta de versiones defectuosas.
+
+**Dónde:**
+- `tests/equipo.contrato.ts`, líneas 1-48 → helper `iguales(a, b)` y verificador `probarReducer(reducer)` envuelto en `try / catch`, que comprueba las 6 reglas (añadir, duplicados, quinto integrante, retirar, vaciar e inmutabilidad del arreglo original).
+- `tests/equipo.test.ts`, líneas 1-44 → 5 pruebas unitarias en Vitest (`expect`, `.toEqual`, `.not.toBe` y `Object.freeze`) contra `equipoReducer`.
+- `tests/equipo.test.ts`, líneas 46-131 → 6 pruebas de contrato y mutación sobre `probarReducer`: acepta `equipoReducer` (`true`) y rechaza implementaciones defectuosas (`false`) que permiten duplicados, mutan con `push`, aceptan un quinto integrante, fallan al retirar/vaciar o lanzan excepciones.
+- `package.json`, líneas 21-39 → incorpora las dependencias de testing (`@testing-library/react`, `@testing-library/jest-dom`, `jsdom` y `@playwright/test`) junto a `vitest`.
+
+**Cómo se comprueba:**
+- `npx vitest run tests/equipo.test.ts` → 11 de 11 casos en verde (243 ms): 5 pruebas unitarias + 6 pruebas de contrato/mutación.
+- `npm test` (`vitest run`) → suite acumulada: `Test Files 10 passed (10)`, `Tests 48 passed (48)` en 769 ms.
+- `npm run lint` → 0 errores y 0 warnings; `npm run format:check` → `All matched files use Prettier code style!`.
+- `npm run typecheck` (`tsc --noEmit`) → sin errores; `npm run build` → `127 modules transformed` en 147 ms.
+
+**Decisión propia:** separé las pruebas unitarias directas (`expect` con `Object.freeze` sobre `equipoReducer`) de la función de contrato `probarReducer` en `tests/equipo.contrato.ts`, y además incorporé en `tests/equipo.test.ts` mutantes defectuosos intencionales (duplicados, quinto integrante, mutación con `push`, retirada/vaciado rotos y excepción lanzada) para verificar en cada `npm test` que las pruebas detectan fallos reales y no solo validan el camino feliz. Commit `3e8312d`.
 
 ## Módulo 4 · Meta-frameworks
 
