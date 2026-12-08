@@ -269,10 +269,23 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 
 ## Módulo 4 · Arquitecturas de rendering
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** implementar `cargarCatalogoServidor(api)` en `apps/web/lib/catalogoServidor.ts` consultando `GET {api}/catalogo` con `cache: "no-store"`, normalizando una barra final, devolviendo el JSON recibido, lanzando `Error` con propiedad `status` numérica ante fallos HTTP y propagando errores de red; invocarla desde el Server Component `apps/web/app/catalogo/page.tsx`, pasar los héroes a un Client Component para filtrar, contar con `loading.tsx` y `error.tsx`, y comprobar HTML inicial, filtro y diferencia entre `no-store` y datos estáticos.
+
+**Dónde:**
+- `apps/web/lib/catalogoServidor.ts`, líneas 1-29 → `cargarCatalogoServidor(api)` (normaliza `/` final con `.replace(/\/+$/, "")`, usa `fetch(..., { cache: "no-store" })`, adjunta `status` numérico al `Error` cuando `!respuesta.ok` y propaga errores de red) y helper `extraerHeroes(payload)` para estrechar `unknown` a `Heroe[]`.
+- `apps/web/app/catalogo/page.tsx`, líneas 1-24 y `apps/web/app/formacion/[id]/page.tsx`, líneas 1-44 → Server Components `async` que invocan `cargarCatalogoServidor(API_NEXO)` + `extraerHeroes(payload)` y pasan el arreglo serializable a `<FiltrosCatalogo heroes={heroes} />` envuelto en `<Suspense>`.
+- `apps/web/components/FiltrosCatalogo.tsx`, líneas 1-84 → Client Component (`"use client"`) que recibe `heroes`, lee filtros iniciales con `useSearchParams()`, arma el enlace compartible con `usePathname()` + `serializarFiltros`, aplica `filtrarHeroes(heroes, nombreFiltro, rolFiltro)` y renderiza estado vacío o `<TarjetaHeroe />`.
+- `apps/web/components/TarjetaHeroe.tsx`, líneas 1-63 y `apps/web/context/equipo.tsx`, líneas 1-35 → tarjetas interactivas con `EnlaceHeroe` conectadas al `EquipoProveedor` con `useReducer(equipoReducer, [])`.
+- `packages/dominio/filtrar.ts`, líneas 1-19 → amplía `filtrarHeroes(heroes, nombre, rol = null)` con filtro opcional por rol reutilizable en Vite y Next.js.
+
+**Cómo se comprueba:**
+- `npx vitest run tests/catalogoServidor.test.ts tests/filtrar.test.ts` → 10 de 10 casos en verde (315 ms): verifica `GET {api}/catalogo` con `cache: "no-store"`, normalización de barras finales, `Error` con `status` numérico (`400`), propagación de errores de red, validación en `extraerHeroes` y filtrado combinado por nombre y rol.
+- Suite acumulada (`npm test`) → `Test Files 12 passed (12)`, `Tests 58 passed (58)` en 1.16 s.
+- Raíz: `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm run build` (`127 modules transformed`, 242 ms) → todos en verde.
+- `apps/web`: `npm run lint` → 0 errores y 0 warnings; `npm run build` → Next.js 16.5.1 (Turbopack) compiló en 613 ms, TypeScript sin errores, generando `8/8` páginas con `/catalogo` marcado como **`ƒ (Dynamic)`** (SSR por petición gracias a `cache: "no-store"`).
+- Comprobación manual en `apps/web` (`npm start` / `npm run dev`): al abrir `/catalogo` cargan los 18 héroes desde el servidor (presentes ya en el HTML inicial), los filtros por nombre y rol actualizan la lista en cliente sin peticiones adicionales, y `app/loading.tsx` / `app/error.tsx` cubren estados de carga y fallo.
+
+**Decisión propia:** separé la frontera Server/Client cargando los 18 héroes en `catalogo/page.tsx` con `cargarCatalogoServidor` (`cache: "no-store"`) para garantizar datos frescos en cada solicitud y renderizado dinámico `ƒ` (en contraste con datos estáticos/`force-cache`, que se congelan en build o requieren revalidación periódica pero reducen latencia), delegando solo la interactividad a `FiltrosCatalogo` (`"use client"`) con `useSearchParams` y `usePathname` sin tocar `window` en SSR; además centralicé `extraerHeroes` en `catalogoServidor.ts` para reutilizarlo en `/formacion/[id]` y amplié `filtrarHeroes` con `rol` opcional para mantener una única lógica de filtrado compartida entre Vite y Next.js. Commit `61dc317`.
 
 ## Módulo 5 · Servicios web
 
