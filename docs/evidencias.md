@@ -4,101 +4,248 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 
 ## Módulo 3 · Gestores de paquetes
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** configurar el repositorio `nexo-taller` con Node 22.12 o superior, instalar dependencias una sola vez conservando un único lockfile (`package-lock.json`) sin mezclar gestores, documentar la elección y comandos reproducibles en `docs/instalacion.md`, y comprobar la ejecución del laboratorio Vite.
+
+**Dónde:**
+- `package.json` → declara las dependencias (`react`, `react-dom`, `vite`, `typescript`) y los scripts `dev`, `typecheck`, `build` y `preview` que apuntan a `labs/vite/vite.config.ts`.
+- `package-lock.json` → único lockfile versionado en la raíz del proyecto para fijar versiones exactas de dependencias.
+- `docs/instalacion.md` → registra el gestor elegido (`npm`), el motivo, la versión de Node (`v26.12.0`) y las equivalencias reproducibles (`npm ci`, `pnpm install --frozen-lockfile`, `yarn install --immutable`).
+
+**Cómo se comprueba:**
+- `node --version` → `v26.12.0` (superior a 22.12) y `npm --version` → `11.20.0`.
+- `npm install` → `added 27 packages, and audited 28 packages` (0 vulnerabilidades) y creó únicamente `package-lock.json` en la raíz (sin `yarn.lock` ni `pnpm-lock.yaml`).
+- `npm ci` → reinstalación reproducible limpia en verde (27 paquetes, 0 vulnerabilidades).
+- `npm run typecheck` (`tsc --noEmit`) → sin errores; `npm run build` → Vite v8.4.0 compiló 15 módulos correctamente (`dist/index.html` y assets generados).
+- `npm run dev` levanta el laboratorio en Vite (`labs/vite/src/App.tsx`), donde se carga el catálogo de 18 héroes desde la API v1.
+
+**Decisión propia:** elegí `npm` como único gestor porque viene incluido con Node (`v26.12.0`), evita introducir herramientas extra o mezclar lockfiles distintos en el repositorio y garantiza instalaciones idénticas en cualquier entorno versionando `package-lock.json` y validando con `npm ci`. Commit `ed87c4e`.
 
 ## Módulo 4 · Primer proyecto React y Vite
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** crear el componente `TarjetaHeroe` en `labs/vite/src/TarjetaHeroe.tsx`, importarlo en `App.tsx` dentro del `.map` del catálogo pasando `heroe` y `onReclutar` como props, mostrar el nombre del héroe seleccionado en la interfaz, comprobar HMR cambiando el título en `npm run dev` y generar la carpeta `dist` con `npm run build`.
+
+**Dónde:**
+- `labs/vite/src/TarjetaHeroe.tsx` → componente `TarjetaHeroe({ heroe, onReclutar })`, tipado con `Heroe`, que renderiza la ficha del héroe y el botón `Reclutar` conectado a `onReclutar(heroe)`.
+- `labs/vite/src/App.tsx`, línea 7 → estado local `seleccionado` (`useState<Heroe | null>(null)`).
+- `labs/vite/src/App.tsx`, líneas 44, 48-52 y 67-73 → título actualizado (`NEXO · Central de Héroes`), mensaje `role="status"` con el héroe elegido y renderizado `<TarjetaHeroe key={heroe.id} heroe={heroe} onReclutar={setSeleccionado} />`.
+
+**Cómo se comprueba:**
+- `npm run typecheck` (`tsc --noEmit`) → sin errores de tipos entre `App.tsx` y `TarjetaHeroe.tsx`.
+- `npm run build` → `vite v8.4.0` transformó 16 módulos en 108 ms y generó `dist/index.html`, `dist/assets/index-DMH-8Rsr.css` y `dist/assets/index-D7U5Wpt9.js`.
+- En la app (`npm run dev`): cambiar el título o el contenido de la tarjeta se refleja sin recargar la página (HMR), y pulsar `Reclutar` en una tarjeta muestra el nombre y rol del héroe elegido encima del catálogo.
+
+**Decisión propia:** en lugar de dejar `TarjetaHeroe` con un `<h2>` sin estilos y perder el arte del catálogo base, conservé el bloque `.retrato` y el contenedor `.ficha` de `labs/vite/src/style.css`, usando `<h3>` para mantener la jerarquía bajo el `<h2>` del listado y `type="button"` en el botón de reclutar para evitar envíos accidentales en futuros formularios. Commit `8c55cbf`.
 
 ## Módulo 3 · TypeScript profundizado
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** reemplazar los estados separados de carga en `App.tsx` por `EstadoCarga<Heroe[]>`, instalar Zod para validar en ejecución el catálogo recibido (`id`, `nombre`, `rol`, `coste` y estadísticas) antes de guardarlo, y comprobar con un fixture con `coste` en texto que la validación lo rechaza y la UI muestra el error.
+
+**Dónde:**
+- `packages/dominio/estado.ts` → tipo discriminado `EstadoCarga<T>` (`cargando` | `error` | `listo`) y type guard `esObjeto(valor: unknown): valor is Record<string, unknown>`.
+- `packages/dominio/catalogoSchema.ts` → esquemas Zod `ArteHeroeSchema`, `HeroeSchema`, `CatalogoSchema` y función `validarCatalogo(payload: unknown): Heroe[]`.
+- `packages/dominio/fixtures/catalogoInvalido.ts` → fixture `catalogoConCosteTexto` con `coste: "18"`.
+- `labs/vite/src/App.tsx`, líneas 9-11, 19-46 y 65-87 → estado único `carga: EstadoCarga<Heroe[]>`, llamada a `validarCatalogo(datos)` antes de pasar a `listo`, modo `?fixture=invalido` para comprobar el rechazo en pantalla y renderizado por discriminante `carga.estado`.
+
+**Cómo se comprueba:**
+- `node --test tests/catalogoSchema.test.ts` → 4 de 4 casos en verde: verifica `esObjeto`, un catálogo válido, el rechazo de `catalogoConCosteTexto` reportando `heroes.0.coste` y el rechazo de payload no objeto (`null`).
+- Validación directa del catálogo en vivo (`/api/nexo/v1/catalogo`) con `validarCatalogo` → 18 héroes validados correctamente.
+- `npm run typecheck` (`tsc --noEmit`) → sin errores; TypeScript obliga a comprobar `carga.estado` antes de leer `carga.datos` o `carga.mensaje`.
+- `npm run build` → `vite v8.4.0` transformó 114 módulos en 136 ms sin errores.
+- En la app (`npm run dev`): al abrir `/?fixture=invalido`, `validarCatalogo` rechaza el coste en texto y la interfaz muestra el error dentro de `role="alert"` con botón `Reintentar`.
+
+**Decisión propia:** separé la validación de runtime en `packages/dominio/catalogoSchema.ts` usando `safeParse` en vez de `parse` para formatear la ruta exacta del campo inválido (`heroes.0.coste`) en un mensaje entendible para la UI; además, conecté `catalogoConCosteTexto` mediante `?fixture=invalido` para poder probar el rechazo de Zod en el navegador sin alterar el flujo normal del catálogo real ni dejar código sin usar. Commit `17c3c8a`.
 
 ## Módulo 3 · Funciones flecha y anónimas
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** implementar la función flecha `filtrarHeroes(heroes, texto)` en `packages/dominio/filtrar.ts` usando una función anónima en `filter`, comprobarla con pruebas unitarias, importarla en `labs/vite/src/App.tsx` antes del `return` para renderizar `visibles.map` y conectar el texto de búsqueda a un input controlado con `useState`.
+
+**Dónde:**
+- `packages/dominio/filtrar.ts` → función flecha `filtrarHeroes(heroes: Heroe[], texto: string): Heroe[]` con callback anónimo `(h) => h.nombre.toLocaleLowerCase().includes(textoNormalizado)`.
+- `labs/vite/src/App.tsx`, líneas 13 y 53-54 → estado `busqueda` (`useState("")`) y cálculo derivado `const visibles = carga.estado === "listo" ? filtrarHeroes(carga.datos, busqueda) : []`.
+- `labs/vite/src/App.tsx`, líneas 81-104 → campo controlado `<input id="buscar-heroe" type="search">` con callback flecha `(e) => setBusqueda(e.target.value)`, contador dinámico y renderizado mediante `visibles.map(...)`.
+
+**Cómo se comprueba:**
+- `node --test tests/filtrar.test.ts` → 4 de 4 casos en verde: búsqueda insensible a mayúsculas (`"BRUMA"` → Bruma), recorte de espacios (`"  vol  "` → Voltaria), texto vacío/espacios devolviendo copia nueva sin mutar el array original y arreglo vacío cuando no hay coincidencias.
+- `npm run typecheck` (`tsc --noEmit`) → sin errores; `npm run build` → 115 módulos compilados en 139 ms.
+- En la app (`npm run dev`): al escribir `"BRUMA"` en el buscador solo aparece Bruma; al borrar el texto vuelve a mostrarse el catálogo completo de 18 héroes y si no hay coincidencias aparece un aviso `role="status"`.
+
+**Decisión propia:** en `filtrarHeroes` usé `toLocaleLowerCase().trim()` y devolví una copia `[...heroes]` cuando el filtro está vacío en vez de regresar la misma referencia, evitando efectos secundarios si el consumidor transforma el resultado; en `App.tsx` añadí un estado vacío explícito (`visibles.length === 0`) para diferenciar «sin coincidencias» de un error de carga. Commit `f8ae8f2`.
 
 ## Módulo 3 · Recorrer arrays y objetos
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** implementar `resumirEquipo(equipo)` en `packages/dominio/resumir.ts` para recorrer el arreglo de héroes y calcular coste total, potencia redondeada y roles únicos sin mutar la entrada; comprobarla con pruebas unitarias e importarla en `labs/vite/src/App.tsx` para mostrar el resumen en la interfaz.
+
+**Dónde:**
+- `packages/dominio/resumir.ts` → función `resumirEquipo(equipo: Heroe[])`, que recorre `equipo` en una sola pasada con `reduce` acumulando `coste`, `potenciaTotal` (`fuerza + inteligencia + velocidad`) y roles únicos mediante `Set<string>`.
+- `labs/vite/src/App.tsx`, líneas 56-57 → cálculo derivado `const resumen = carga.estado === "listo" ? resumirEquipo(carga.datos.slice(0, 3)) : null`.
+- `labs/vite/src/App.tsx`, líneas 67-72 → renderizado dentro de `<main>` de `{resumen.coste} créditos · {resumen.potencia} de potencia · Roles: {resumen.roles.join(", ")}`.
+
+**Cómo se comprueba:**
+- `node --test tests/resumir.test.ts` → 3 de 3 casos en verde: equipo vacío (`{ coste: 0, potencia: 0, roles: [] }`), suma de coste + potencia redondeada + deduplicación de roles sin mutar `Object.freeze`, y redondeo con un solo héroe.
+- Ejecución directa sobre los 3 primeros héroes reales de `/api/nexo/v1/catalogo` → `{ coste: 75, potencia: 184, roles: ['Vanguardia', 'Control', 'Soporte'] }`.
+- `npm run typecheck` (`tsc --noEmit`) → sin errores; `npm run build` → 116 módulos compilados en 139 ms.
+- En la app (`npm run dev`): tras cargar el catálogo se muestra el resumen de créditos, potencia y roles en `<main>`.
+
+**Decisión propia:** acumulé coste, potencia y roles en un único `reduce` usando `new Set<string>()` en lugar de encadenar varios recorridos (`reduce` + `map` + `filter`) y devolver un arreglo con roles duplicados; además en `App.tsx` también rendericé `resumen.roles.join(", ")` junto a créditos y potencia para exponer en la interfaz las tres propiedades que calcula la función. Commit `8aca49b`.
 
 ## Módulo 3 · Spread y rest
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** implementar en `packages/dominio/reclutar.ts` la función inmutable `reclutar(equipo, heroe)` con operador spread (límite de 4 integrantes y sin duplicados por `id`) y la función `sumarCreditos(...costes)` con parámetro rest; validarlas con pruebas unitarias que detecten mutaciones y conectarlas al estado del equipo en `labs/vite/src/App.tsx` mostrando `equipo.length` en el encabezado.
+
+**Dónde:**
+- `packages/dominio/reclutar.ts` → `reclutar(equipo: Heroe[], heroe: Heroe): Heroe[]` usando `[...equipo, heroe]` y `sumarCreditos(...costes: number[]): number`.
+- `labs/vite/src/App.tsx`, líneas 15 y 20-23 → estado `equipo` (`useState<Heroe[]>([])`) y manejador `onReclutar` que actualiza de forma funcional con `setEquipo((actual) => reclutar(actual, heroe))`.
+- `labs/vite/src/App.tsx`, líneas 63, 75-83 y 126-132 → cálculo `sumarCreditos(...equipo.map((h) => h.coste))`, contador `Equipo: {equipo.length} / 4 · {creditosEquipo} créditos` en `<header>`, aviso de cupo lleno y envío de `onReclutar`, `enEquipo` y `deshabilitado` a `TarjetaHeroe`.
+- `labs/vite/src/TarjetaHeroe.tsx`, líneas 36-42 → botón deshabilitado cuando el héroe ya pertenece al equipo (`En equipo`) o el cupo de 4 está completo.
+
+**Cómo se comprueba:**
+- `node --test tests/reclutar.test.ts` → 4 de 4 casos en verde: comprueba inmutabilidad con `Object.freeze([h1])` (fallaría si se usara `push`), evita duplicar el mismo `id`, bloquea el quinto integrante y verifica `sumarCreditos()` con 0, 1 y múltiples argumentos.
+- `npm run typecheck` (`tsc --noEmit`) → sin errores; `npm run build` → 117 módulos compilados en 137 ms.
+- En la app (`npm run dev`): al reclutar héroes distintos el contador del encabezado sube hasta `4 / 4` sumando sus créditos; pulsar de nuevo el mismo héroe no lo duplica y al llegar a cuatro se muestra el aviso de equipo completo y se deshabilitan los demás botones.
+
+**Decisión propia:** además de conectar `reclutar` en el `onReclutar` de `App.tsx`, integré `sumarCreditos(...equipo.map((h) => h.coste))` en el encabezado y agregué props opcionales `enEquipo` y `deshabilitado` en `TarjetaHeroe` para reflejar visualmente tanto los héroes ya reclutados como el tope de cuatro, sin romper la firma mínima `{ heroe, onReclutar }` del paso 2. Commit `87dca1d`.
 
 ## Módulo 3 · JavaScript moderno
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** implementar `etiquetaMision(mision?)` en `packages/dominio/etiqueta.ts` usando encadenamiento opcional (`?.`) y fusión nula (`??`) para conservar presupuesto `0` y aplicar `"Sin misión"` / `100` solo ante `null` o `undefined`; integrarla en `labs/vite/src/App.tsx` mostrando `etiqueta.nombre` y `etiqueta.presupuesto`, y añadir un `import()` dinámico para cargar el detalle de la misión bajo demanda al abrirlo.
+
+**Dónde:**
+- `packages/dominio/etiqueta.ts` → `etiquetaMision(mision?)`, aplicando `mision?.nombre ?? "Sin misión"` y `mision?.presupuesto ?? 100`.
+- `labs/vite/src/DetalleMision.tsx` → componente cargado bajo demanda que muestra el detalle de la misión y compara el presupuesto contra el coste actual del equipo.
+- `labs/vite/src/App.tsx`, líneas 12, 68-71, 83-94 y 101-110 → import dinámico `const DetalleMision = lazy(() => import("./DetalleMision"))`, cálculo de `etiqueta = etiquetaMision({ nombre: "Apagón en el puerto", presupuesto: 0 })`, encabezado con nombre y presupuesto, botón alternador y renderizado envuelto en `<Suspense>`.
+
+**Cómo se comprueba:**
+- `node --test tests/etiqueta.test.ts` → 4 de 4 casos en verde: preserva `presupuesto: 0` para `"Apagón en el puerto"`, devuelve `"Sin misión"` y `100` con `undefined` o valores `null`, y conserva `""` y `0` sin confundirlos con nulos.
+- `npm run typecheck` (`tsc --noEmit`) → sin errores; `npm run build` → `vite v8.4.0` generó un chunk separado para el import dinámico: `dist/assets/DetalleMision-glq6lNmP.js` (0.67 kB) aparte del bundle principal `index-*.js`.
+- En la app (`npm run dev`): el encabezado muestra `Apagón en el puerto · Presupuesto: 0 créditos` (conservando el `0`), y solo al pulsar `Ver detalle de misión` se descarga el chunk de `DetalleMision` y aparece el panel.
+
+**Decisión propia:** usé `??` en lugar de `||` precisamente porque en JavaScript `0` es falsy y con `||` un presupuesto de `0` se habría sobrescrito a `100`; para el import dinámico utilicé `React.lazy(() => import("./DetalleMision"))` con `<Suspense>` y un fallback `role="status"` en vez de cargar el detalle en el bundle inicial, logrando code-splitting verificable en `dist/assets/`. Commit `0ab254e`.
 
 ## Módulo 3 · Funciones síncronas y asíncronas
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** implementar la función asíncrona `cargarJSON<T>(url, signal?)` en `packages/dominio/cargar.ts` verificando `res.ok` y propagando `AbortSignal`; sustituir `fetch` en `labs/vite/src/App.tsx` por `cargarJSON` conservando `finally` y la cancelación en la limpieza del efecto, y usar `Promise.all` para cargar recursos independientes en paralelo.
+
+**Dónde:**
+- `packages/dominio/cargar.ts` → `cargarJSON<T>(url: string, signal?: AbortSignal): Promise<T>`, lanza `Error(\`Error ${res.status}\`)` si `!res.ok` y parsea la respuesta JSON.
+- `labs/vite/src/App.tsx`, líneas 36-80 → efecto que define `url`, dispara en paralelo `/catalogo` y `/misiones` mediante `Promise.all([peticionCatalogo, peticionMisiones])` compartiendo `controller.signal`, valida los héroes con `validarCatalogo`, maneja errores ignorando abortos, cierra `sincronizando` en `finally` y cancela con `return () => controller.abort()`.
+- `labs/vite/src/App.tsx`, líneas 86 y 98-103 → usa la primera misión real cargada en `etiquetaMision(misiones[0])` y muestra tanto el conteo de misiones cargadas como el estado `sincronizando`.
+
+**Cómo se comprueba:**
+- `node --test tests/cargar.test.ts` → 4 de 4 casos en verde: respuesta 200 OK con JSON parseado, error HTTP 404 lanzando `Error 404`, cancelación vía `AbortController` rechazando con `AbortError` y carga concurrente de dos recursos con `Promise.all`.
+- Ejecución real contra la API v1 con `Promise.all([cargarJSON(.../catalogo), cargarJSON(.../misiones)])` → `18 heroes, 6 misiones`.
+- `npm run typecheck` (`tsc --noEmit`) → sin errores; `npm run build` → 121 módulos compilados en 148 ms.
+- En la app (`npm run dev`): catálogo y misiones cargan en paralelo, una URL errónea muestra el mensaje `Error <status>` con botón `Reintentar`, y desmontar o reintentar aborta las peticiones pendientes sin actualizar estado obsoleto.
+
+**Decisión propia:** aproveché que la API v1 expone tanto `/catalogo` como `/misiones` para cargar ambos recursos independientes en un mismo `Promise.all` compartiendo un único `AbortController`; así evito peticiones en cascada, mantengo la validación Zod de héroes sobre el primer resultado y conecto `etiquetaMision(misiones[0])` con datos reales (mostrando `Sin misión · 100` mientras llega la respuesta). Commit `d55fd95`.
 
 ## Módulo 4 · Hooks desde cero
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** crear el custom hook `useCatalogo` en `labs/vite/src/useCatalogo.ts` apoyado en `cargarJSON` con estado `cargando`, función de reintento y cancelación al desmontar mediante `AbortController`; sustituir la carga directa de `App.tsx` por `useCatalogo`, permitir desmontar el catálogo para verificar la cancelación en Network, y conectar `equipoReducer` mediante `useReducer`.
+
+**Dónde:**
+- `labs/vite/src/useCatalogo.ts` → custom hook `useCatalogo(urlBase)`, encapsula `EstadoCarga<DatosCentral>`, `useEffect` con `AbortController` y `Promise.all` (`/catalogo` + `/misiones`), validación Zod con `validarCatalogo`, `cargando`, `error` y `reintentar` con `useCallback`.
+- `packages/dominio/equipoReducer.ts` → reducer puro `equipoReducer(ids, accion)` con acciones discriminadas `AccionEquipo` (`añadir`, `retirar`, `vaciar`), respetando el tope de 4 integrantes y evitando duplicados sin mutar el estado.
+- `labs/vite/src/App.tsx`, líneas 26-52, 71-73, 106-114 y 150-192 → `App` gestiona `idsEquipo` con `useReducer(equipoReducer, [])`, botón `Vaciar equipo` y botón `Ocultar catálogo` / `Mostrar catálogo` que desmonta `VistaCatalogo` (donde vive `useCatalogo(url)` con sus botones `Recargar catálogo` y `Reintentar`).
+- `labs/vite/src/TarjetaHeroe.tsx`, líneas 38-50 → permite reclutar (`añadir`) o retirar (`retirar`) un integrante directamente desde su tarjeta.
+
+**Cómo se comprueba:**
+- `node --test tests/equipoReducer.test.ts` → 4 de 4 casos en verde: `añadir` inmutable con `Object.freeze`, bloqueo de duplicados y quinto integrante, `retirar` inmutable y `vaciar` devolviendo `[]`.
+- Suite acumulada (`node --test tests/catalogoSchema.test.ts tests/filtrar.test.ts tests/resumir.test.ts tests/reclutar.test.ts tests/etiqueta.test.ts tests/cargar.test.ts tests/equipoReducer.test.ts`) → 27 de 27 casos en verde.
+- `npm run typecheck` (`tsc --noEmit`) → sin errores; `npm run build` → 123 módulos compilados en 160 ms.
+- En la app (`npm run dev`): pulsar `Recargar catálogo` o `Reintentar` dispara una nueva petición mostrando `Buscando héroes…`; pulsar `Ocultar catálogo` durante una petición lenta (Network con throttling `Slow 3G`) desmonta `VistaCatalogo` y cancela las solicitudes en vuelo en la pestaña Network; reclutar, retirar y vaciar actualizan `idsEquipo` mediante `useReducer`.
+
+**Decisión propia:** separé la vista consumidora de `useCatalogo` en el subcomponente `VistaCatalogo` controlado por el estado `catalogoVisible` en `App` porque si el hook vivía directamente en el componente raíz nunca se desmontaba y no era posible comprobar la cancelación de `AbortController` en Network; además diseñé `equipoReducer` guardando solo IDs (`number[]`) con acciones `añadir`, `retirar` y `vaciar` para mantenerlo alineado con el contrato de `plantillas/web/context/equipo.tsx` del paso 10. Commit `0349550`.
 
 ## Módulo 5 · Gestión de estado global
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** completar `equipoReducer` y el tipo `Accion` en `packages/dominio/equipoReducer.ts` manejando solo IDs (`añadir`, `retirar`, `vaciar` y `default`); reemplazar el estado local del equipo sin duplicarlo, derivar integrantes con `heroes.filter(h => ids.includes(h.id))` y extraer el reducer a un proveedor React Context compartido entre catálogo y formación sin almacenar una segunda copia del catálogo remoto.
+
+**Dónde:**
+- `packages/dominio/equipoReducer.ts`, líneas 1-20 → tipo discriminado `Accion` y función pura `equipoReducer(ids, accion)` con tope de 4 integrantes, bloqueo de duplicados, inmutabilidad y rama defensiva `default`.
+- `labs/vite/src/context/EquipoContext.tsx`, líneas 1-28 → `EquipoProvider` (mantiene el único `useReducer(equipoReducer, [])` memorizando `{ ids, dispatch }` con `useMemo`, guardando únicamente IDs y `dispatch`) y hook `useEquipo()` que lanza error si se invoca fuera de `<EquipoProvider>`.
+- `labs/vite/src/App.tsx`, líneas 21-48, 136-166, 168-207 y 209-216 → `App` envuelve `ContenidoCatalogo` en `<EquipoProvider>`; `ContenidoCatalogo` usa `useEquipo()` para vaciar el equipo sin *prop drilling* hacia `VistaCatalogo`; `VistaCatalogo` y `VistaFormacion` consumen el mismo Context, derivando los integrantes con `heroes.filter(h => ids.includes(h.id))`, mostrando resumen/lista en `VistaFormacion` y sincronizando reclutar y retirar entre ambas vistas.
+
+**Cómo se comprueba:**
+- `node --test tests/equipoReducer.test.ts` → 6 de 6 casos en verde (`añadir` inmutable con `Object.freeze`, bloqueo de duplicados y quinto integrante, `retirar` existente e inexistente sin mutar, `vaciar` y rama `default` devolviendo la misma referencia).
+- Suite acumulada (`node --test tests/catalogoSchema.test.ts tests/filtrar.test.ts tests/resumir.test.ts tests/reclutar.test.ts tests/etiqueta.test.ts tests/cargar.test.ts tests/equipoReducer.test.ts`) → 29 de 29 casos en verde en 7 suites.
+- `npm run typecheck` (`tsc --noEmit`) → sin errores; `npm run build` → `vite v8.4.0` transformó 124 módulos en 143 ms (conservando el chunk dinámico `DetalleMision-*.js` de 0.67 kB).
+- En la app (`npm run dev`): reclutar un héroe en el catálogo lo añade inmediatamente a `VistaFormacion` con su coste, potencia y roles; pulsar `Retirar` en `VistaFormacion` vuelve a habilitar `Reclutar` en su `TarjetaHeroe`, y `Vaciar equipo` limpia ambas vistas a la vez.
+
+**Decisión propia:** mantuve `EquipoProvider` en la raíz guardando únicamente `ids: number[]` y `dispatch` mientras `useCatalogo(url)` permanece dentro de `VistaCatalogo`; así el equipo reclutado sobrevive al ocultar y volver a mostrar el catálogo, se conserva la cancelación de peticiones con `AbortController` al desmontar `VistaCatalogo` y el Context nunca duplica los objetos del catálogo remoto, que se derivan en render con `heroes.filter(h => ids.includes(h.id))`. Commit `679e1fc`.
 
 ## Módulo 5 · Formatos de intercambio
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** implementar `serializarFiltros(nombre, rol)` en `packages/dominio/filtros.ts` usando `URLSearchParams` (conservando `ñ`, espacios y `&`, incluyendo ambas claves y admitiendo filtros vacíos); integrarla en `labs/vite/src/App.tsx` inicializando los filtros desde `window.location.search` y renderizando `<a href={enlace}>Compartir filtros</a>`, además de documentar la validación y los límites de `JSON`, `URLSearchParams` y `FormData`.
+
+**Dónde:**
+- `packages/dominio/filtros.ts`, líneas 1-7 → `serializarFiltros(nombre, rol)`, construye `URLSearchParams` fijando siempre las claves `nombre` y `rol` con `.trim()` y devuelve `params.toString()`.
+- `labs/vite/src/App.tsx`, líneas 27-34 y 40-44 → extrae los roles únicos del catálogo, inicializa `nombre` y `rol` desde `new URLSearchParams(window.location.search)` con `?? ""`, encadena el filtro por nombre y rol en `visibles` y construye `enlace = \`${window.location.pathname}?${serializarFiltros(nombre, rol)}\``.
+- `labs/vite/src/App.tsx`, líneas 116-145 → controles `<input id="filtro-nombre-heroe">` y `<select id="filtro-rol-heroe">`, enlace `<a href={enlace}>Compartir filtros</a>` y mensaje de estado vacío para los filtros actuales.
+
+**Cómo se comprueba:**
+- `node --test tests/filtros.test.ts` → 4 de 4 casos en verde: conserva `ñ`, tildes, espacios y `&` al decodificar sin crear claves extra, incluye `nombre` y `rol`, admite filtros vacíos devolviendo `""` (y no `null`) y recorta espacios sobrantes en bordes.
+- Suite acumulada (`node --test tests/catalogoSchema.test.ts tests/filtrar.test.ts tests/resumir.test.ts tests/reclutar.test.ts tests/etiqueta.test.ts tests/cargar.test.ts tests/equipoReducer.test.ts tests/filtros.test.ts`) → 33 de 33 casos en verde en 8 suites.
+- `npm run typecheck` (`tsc --noEmit`) → sin errores; `npm run build` → `vite v8.4.0` transformó 125 módulos en 152 ms.
+- En la app (`npm run dev`): filtrar por nombre (ej. `Raíz`) y rol (`Soporte`) reduce la cuadrícula a quienes cumplen ambos criterios; abrir `Compartir filtros` en una pestaña nueva conserva los parámetros codificados en la URL y restaura automáticamente ambos controles y el listado filtrado.
+
+**Decisión propia:** inicialmente omití las claves vacías con condicionales `if`, pero al decodificar con `URLSearchParams.get()` las pruebas recibían `null` en lugar de `""`; cambié `serializarFiltros` para registrar siempre ambas claves con `.trim()` y encadené el filtro por `rol` en `visibles` para que el enlace compartido restaure tanto los controles como los resultados. Criterios de formatos y límites: **JSON** para recursos estructurados de la API (validado en runtime con Zod en `catalogoSchema.ts`, sin soporte nativo de binarios/`File` ni `Date`), **`URLSearchParams`** para filtros compartibles en URL (todo llega como `string`, visible en historial y con límite de longitud, siempre normalizado con `?? ""`) y **`FormData`** para captura nativa de formularios y archivos (valores `string | File | null` que requieren comprobación de tipo; se integrará en profundidad en el paso de formularios). Commit `c5fe55e`.
 
 ## Módulo 4 · Componentes UI modernos
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** implementar el componente `EstadoCatalogo(props)` en `labs/vite/src/EstadoCatalogo.tsx` sin modificar el contrato de `Props`, cubriendo los cuatro estados (`cargando` con `role="status"`, `error` con `props.error` en `role="alert"` y botón `Reintentar`, `listo` vacío con «Sin héroes» y `listo` con datos mostrando un botón por héroe que llama `onSeleccionar(id)`); importarlo en `labs/vite/src/App.tsx` y comprobar los cuatro estados con ratón y teclado.
+
+**Dónde:**
+- `labs/vite/src/EstadoCatalogo.tsx`, líneas 1-34 → tipo `Props` intacto y componente `EstadoCatalogo(props)` con retornos tempranos para `cargando` (`role="status"`), `error` (`role="alert"` + `<button type="button" onClick={props.onReintentar}>`), vacío (`Sin héroes`) y listado semántico `<ul>` con `<button type="button">` nativos conectados a `props.onSeleccionar(h.id)`.
+- `labs/vite/src/App.tsx`, líneas 50-53 y 109-115 → manejador `manejarEleccion(id)` que actualiza `seleccionado` e integración de `<EstadoCatalogo estado={carga.estado} heroes={visibles} error={error} onReintentar={reintentar} onSeleccionar={manejarEleccion} />` reemplazando los ternarios previos de carga, error y vacío.
+- `labs/vite/src/App.tsx`, líneas 117-163 → mantiene los controles de filtro visibles en estado `"listo"` (incluso sin resultados) y renderiza la cuadrícula `<TarjetaHeroe />` debajo cuando `visibles.length > 0`.
+
+**Cómo se comprueba:**
+- `node --test tests/estadoCatalogo.test.ts` → 4 de 4 casos en verde: verifica HTML con `role="status"` en `cargando`, `role="alert"` + mensaje recibido + callback `onReintentar` en `error`, texto «Sin héroes» con lista vacía, y lista `<ul>` con botones `<button type="button">` invocando `onSeleccionar(37)` y `onSeleccionar(42)`.
+- Suite acumulada (`node --test tests/catalogoSchema.test.ts tests/filtrar.test.ts tests/resumir.test.ts tests/reclutar.test.ts tests/etiqueta.test.ts tests/cargar.test.ts tests/equipoReducer.test.ts tests/filtros.test.ts tests/estadoCatalogo.test.ts`) → 37 de 37 casos en verde en 9 suites.
+- `npm run typecheck` (`tsc --noEmit`) → sin errores; `npm run build` → `vite v8.4.0` transformó 126 módulos en 150 ms (y 146 ms tras añadir las pruebas).
+- Comprobación manual en la app (`npm run dev`): pulsar `Recargar catálogo` muestra el estado `cargando` (`role="status"`); abrir `/?fixture=invalido` muestra el error en `role="alert"` con botón `Reintentar`; escribir un filtro sin coincidencias muestra «Sin héroes» sin ocultar los controles; con resultados, navegar con `Tab` y activar un botón con `Enter`/`Space` o ratón actualiza el aviso `Héroe elegido`.
+
+**Decisión propia:** mantuve `EstadoCatalogo` como un componente UI presentacional desacoplado respetando el contrato mínimo de `Props` (`{ id, nombre }[]`) en lugar de incrustar `TarjetaHeroe` o el Context dentro de él; en `VistaCatalogo` lo saqué fuera de los antiguos ternarios de carga/error/vacío para que gestione de verdad los cuatro estados, dejando los filtros visibles en estado `"listo"` (evitando quedar atrapado al buscar sin coincidencias) y usando botones `<button type="button">` nativos en una lista `<ul>` para garantizar navegación y activación por teclado sin ARIA redundante. Commit `1c8be2e`.
 
 ## Módulo 3 · Tooling y flujo de desarrollo
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** definir en `package.json` los seis scripts de flujo (`dev`, `typecheck`, `lint`, `format:check`, `test` con `vitest run` sin modo watch, y `build` encadenando comprobación de tipos con `vite build` mediante `&&`) conservando dependencias y scripts previos; instalar y configurar ESLint, Prettier y Vitest en el proyecto, ejecutar los seis scripts y corregir los errores encontrados.
+
+**Dónde:**
+- `package.json`, líneas 6-15 y 21-36 → scripts `dev`, `typecheck`, `lint`, `format:check`, `format`, `test` (`vitest run`), `build` (`npm run typecheck && vite build --config labs/vite/vite.config.ts`) y `preview`, más `devDependencies` de ESLint, `typescript-eslint`, `react-hooks`, `react-refresh`, `eslint-config-prettier`, Prettier y Vitest.
+- `eslint.config.js`, líneas 1-42 → configuración *flat* ESM de ESLint para TypeScript + React Hooks + React Refresh + `eslint-config-prettier`, ignorando `dist/**`, `node_modules/**`, `.next/**`, `plantillas/**` y `tests/e2e/**`.
+- `.prettierrc`, líneas 1-6 y `.prettierignore`, líneas 1-6 → reglas de formato (`semi`, `singleQuote: false`, `trailingComma: "es5"`, `endOfLine: "auto"`) y exclusiones (`node_modules`, `dist`, `.next`, `package-lock.json`, `plantillas`, `docs`).
+- `vitest.config.ts`, líneas 1-8 → configura Vitest sobre `tests/**/*.test.ts` excluyendo `tests/e2e/**`, `node_modules/**` y `dist/**`; además se migraron los 9 archivos `tests/*.test.ts` de `node:test` a `vitest`.
+- `labs/vite/src/useCatalogo.ts`, líneas 13-76 → corrige `react-hooks/set-state-in-effect` derivando `cargando` con `claveActual` (`${urlBase}#${intento}`) y `resuelto`.
+- `labs/vite/src/context/equipoContexto.ts`, líneas 1-17 y `labs/vite/src/context/EquipoContext.tsx`, líneas 1-12 → separa contexto/hook del componente `EquipoProvider` para cumplir `react-refresh/only-export-components`.
+
+**Cómo se comprueba:**
+- `npm run lint` (`eslint .`) → 0 errores y 0 warnings.
+- `npm run format:check` (`prettier --check .`) → `All matched files use Prettier code style!`.
+- `npm run typecheck` (`tsc --noEmit`) → sin errores.
+- `npm test` (`vitest run`) → ejecuta las 9 suites y termina sin modo watch: `Test Files 9 passed (9)`, `Tests 37 passed (37)` en 856 ms.
+- `npm run build` (`npm run typecheck && vite build --config labs/vite/vite.config.ts`) → ejecuta primero `tsc --noEmit` y luego compila 127 módulos en 198 ms (si TypeScript falla, `&&` detiene el build).
+- `npm run dev` → levanta el laboratorio Vite con `labs/vite/vite.config.ts`.
+
+**Decisión propia:** en lugar de deshabilitar las reglas que saltaron al activar ESLint, corregí las causas reales: eliminé el `setState` síncrono dentro de `useEffect` en `useCatalogo.ts` derivando el estado de carga a partir de `claveActual`, separé `equipoContexto.ts` y `EquipoContext.tsx` para respetar Fast Refresh, agregué `eslint-config-prettier` al final de `eslint.config.js` para evitar conflictos entre ESLint y Prettier, excluí `plantillas/` y `tests/e2e/` en ESLint/Prettier/Vitest para aislar el laboratorio activo del esqueleto del paso 15 y de Playwright, y migré las 9 suites de `node:test` a `vitest` para unificar la ejecución bajo `npm test`. Commit `eeaf084`.
 
 ## Módulo 3 · Testing frontend
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** implementar `probarReducer(reducer)` en `tests/equipo.contrato.ts` devolviendo `true` cuando el reducer recibido cumple todas las reglas (`añadir`, `retirar`, `vaciar`, sin duplicados, máximo 4 y sin mutar el array original) y `false` si falla o lanza; llevar los casos a `tests/equipo.test.ts` con Vitest contra `equipoReducer` del paso 10 y comprobar con `npm test` que distinguen una implementación correcta de versiones defectuosas.
+
+**Dónde:**
+- `tests/equipo.contrato.ts`, líneas 1-48 → helper `iguales(a, b)` y verificador `probarReducer(reducer)` envuelto en `try / catch`, que comprueba las 6 reglas (añadir, duplicados, quinto integrante, retirar, vaciar e inmutabilidad del arreglo original).
+- `tests/equipo.test.ts`, líneas 1-44 → 5 pruebas unitarias en Vitest (`expect`, `.toEqual`, `.not.toBe` y `Object.freeze`) contra `equipoReducer`.
+- `tests/equipo.test.ts`, líneas 46-131 → 6 pruebas de contrato y mutación sobre `probarReducer`: acepta `equipoReducer` (`true`) y rechaza implementaciones defectuosas (`false`) que permiten duplicados, mutan con `push`, aceptan un quinto integrante, fallan al retirar/vaciar o lanzan excepciones.
+- `package.json`, líneas 21-39 → incorpora las dependencias de testing (`@testing-library/react`, `@testing-library/jest-dom`, `jsdom` y `@playwright/test`) junto a `vitest`.
+
+**Cómo se comprueba:**
+- `npx vitest run tests/equipo.test.ts` → 11 de 11 casos en verde (243 ms): 5 pruebas unitarias + 6 pruebas de contrato/mutación.
+- `npm test` (`vitest run`) → suite acumulada: `Test Files 10 passed (10)`, `Tests 48 passed (48)` en 769 ms.
+- `npm run lint` → 0 errores y 0 warnings; `npm run format:check` → `All matched files use Prettier code style!`.
+- `npm run typecheck` (`tsc --noEmit`) → sin errores; `npm run build` → `127 modules transformed` en 147 ms.
+
+**Decisión propia:** separé las pruebas unitarias directas (`expect` con `Object.freeze` sobre `equipoReducer`) de la función de contrato `probarReducer` en `tests/equipo.contrato.ts`, y además incorporé en `tests/equipo.test.ts` mutantes defectuosos intencionales (duplicados, quinto integrante, mutación con `push`, retirada/vaciado rotos y excepción lanzada) para verificar en cada `npm test` que las pruebas detectan fallos reales y no solo validan el camino feliz. Commit `3e8312d`.
 
 ## Módulo 4 · Meta-frameworks
 
