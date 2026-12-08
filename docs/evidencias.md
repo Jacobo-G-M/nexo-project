@@ -209,10 +209,25 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 
 ## Módulo 3 · Tooling y flujo de desarrollo
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** definir en `package.json` los seis scripts de flujo (`dev`, `typecheck`, `lint`, `format:check`, `test` con `vitest run` sin modo watch, y `build` encadenando comprobación de tipos con `vite build` mediante `&&`) conservando dependencias y scripts previos; instalar y configurar ESLint, Prettier y Vitest en el proyecto, ejecutar los seis scripts y corregir los errores encontrados.
+
+**Dónde:**
+- `package.json`, líneas 6-15 y 21-36 → scripts `dev`, `typecheck`, `lint`, `format:check`, `format`, `test` (`vitest run`), `build` (`npm run typecheck && vite build --config labs/vite/vite.config.ts`) y `preview`, más `devDependencies` de ESLint, `typescript-eslint`, `react-hooks`, `react-refresh`, `eslint-config-prettier`, Prettier y Vitest.
+- `eslint.config.js`, líneas 1-42 → configuración *flat* ESM de ESLint para TypeScript + React Hooks + React Refresh + `eslint-config-prettier`, ignorando `dist/**`, `node_modules/**`, `.next/**`, `plantillas/**` y `tests/e2e/**`.
+- `.prettierrc`, líneas 1-6 y `.prettierignore`, líneas 1-6 → reglas de formato (`semi`, `singleQuote: false`, `trailingComma: "es5"`, `endOfLine: "auto"`) y exclusiones (`node_modules`, `dist`, `.next`, `package-lock.json`, `plantillas`, `docs`).
+- `vitest.config.ts`, líneas 1-8 → configura Vitest sobre `tests/**/*.test.ts` excluyendo `tests/e2e/**`, `node_modules/**` y `dist/**`; además se migraron los 9 archivos `tests/*.test.ts` de `node:test` a `vitest`.
+- `labs/vite/src/useCatalogo.ts`, líneas 13-76 → corrige `react-hooks/set-state-in-effect` derivando `cargando` con `claveActual` (`${urlBase}#${intento}`) y `resuelto`.
+- `labs/vite/src/context/equipoContexto.ts`, líneas 1-17 y `labs/vite/src/context/EquipoContext.tsx`, líneas 1-12 → separa contexto/hook del componente `EquipoProvider` para cumplir `react-refresh/only-export-components`.
+
+**Cómo se comprueba:**
+- `npm run lint` (`eslint .`) → 0 errores y 0 warnings.
+- `npm run format:check` (`prettier --check .`) → `All matched files use Prettier code style!`.
+- `npm run typecheck` (`tsc --noEmit`) → sin errores.
+- `npm test` (`vitest run`) → ejecuta las 9 suites y termina sin modo watch: `Test Files 9 passed (9)`, `Tests 37 passed (37)` en 856 ms.
+- `npm run build` (`npm run typecheck && vite build --config labs/vite/vite.config.ts`) → ejecuta primero `tsc --noEmit` y luego compila 127 módulos en 198 ms (si TypeScript falla, `&&` detiene el build).
+- `npm run dev` → levanta el laboratorio Vite con `labs/vite/vite.config.ts`.
+
+**Decisión propia:** en lugar de deshabilitar las reglas que saltaron al activar ESLint, corregí las causas reales: eliminé el `setState` síncrono dentro de `useEffect` en `useCatalogo.ts` derivando el estado de carga a partir de `claveActual`, separé `equipoContexto.ts` y `EquipoContext.tsx` para respetar Fast Refresh, agregué `eslint-config-prettier` al final de `eslint.config.js` para evitar conflictos entre ESLint y Prettier, excluí `plantillas/` y `tests/e2e/` en ESLint/Prettier/Vitest para aislar el laboratorio activo del esqueleto del paso 15 y de Playwright, y migré las 9 suites de `node:test` a `vitest` para unificar la ejecución bajo `npm test`. Commit `eeaf084`.
 
 ## Módulo 3 · Testing frontend
 
