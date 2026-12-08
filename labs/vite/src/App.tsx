@@ -8,6 +8,7 @@ import { TarjetaHeroe } from "./TarjetaHeroe";
 import { useCatalogo } from "./useCatalogo";
 import { EquipoProvider, useEquipo } from "./context/EquipoContext";
 import { serializarFiltros } from "../../../packages/dominio/filtros";
+import { EstadoCatalogo } from "./EstadoCatalogo";
 
 const DetalleMision = lazy(() => import("./DetalleMision"));
 
@@ -20,7 +21,7 @@ type PropsCatalogo = {
 };
 
 function VistaCatalogo({ url }: PropsCatalogo) {
-  const { heroes, misiones, cargando, error, reintentar } =
+  const { carga, heroes, misiones, error, reintentar } =
     useCatalogo(url);
   const [seleccionado, setSeleccionado] = useState<Heroe | null>(null);
   const [mostrarDetalleMision, setMostrarDetalleMision] = useState(false);
@@ -45,6 +46,11 @@ function VistaCatalogo({ url }: PropsCatalogo) {
 
   const creditosEquipo = sumarCreditos(...equipo.map((h) => h.coste));
   const etiqueta = etiquetaMision(misiones[0]);
+
+  function manejarEleccion(id: number) {
+    const encontrado = heroes.find((h) => h.id === id) ?? null;
+    setSeleccionado(encontrado);
+  }
 
   const onReclutar = (heroe: Heroe) => {
     setSeleccionado(heroe);
@@ -93,8 +99,6 @@ function VistaCatalogo({ url }: PropsCatalogo) {
         <p role="status">Equipo completo: máximo 4 integrantes.</p>
       )}
 
-
-
       {seleccionado && (
         <p role="status">
           Héroe elegido: <strong>{seleccionado.nombre}</strong> (
@@ -102,16 +106,15 @@ function VistaCatalogo({ url }: PropsCatalogo) {
         </p>
       )}
 
-      {cargando ? (
-        <p role="status">Buscando héroes…</p>
-      ) : error ? (
-        <div role="alert">
-          <p>{error}</p>
-          <button type="button" onClick={reintentar}>
-            Reintentar
-          </button>
-        </div>
-      ) : (
+      <EstadoCatalogo
+        estado={carga.estado}
+        heroes={visibles}
+        error={error}
+        onReintentar={reintentar}
+        onSeleccionar={manejarEleccion}
+      />
+
+      {carga.estado === "listo" && (
         <>
           <label htmlFor="filtro-nombre-heroe">
             Buscar nombre de héroe:{" "}
@@ -141,23 +144,22 @@ function VistaCatalogo({ url }: PropsCatalogo) {
 
           <a href={enlace}>Compartir filtros</a>
           <h2>{visibles.length} héroes disponibles</h2>
-          {visibles.length === 0 ? (
-            <p role="status">No hay héroes que coincidan con los filtros actuales.</p>
-          ) : (
-            <div className="catalogo">
-              {visibles.map((heroe) => (
-                <TarjetaHeroe
-                  key={heroe.id}
-                  heroe={heroe}
-                  onReclutar={onReclutar}
-                  onRetirar={onRetirar}
-                  enEquipo={ids.includes(heroe.id)}
-                  deshabilitado={ids.length >= 4}
-                />
-              ))}
-            </div>
-          )}
         </>
+      )}
+
+      {carga.estado === "listo" && visibles.length > 0 && (
+        <div className="catalogo">
+          {visibles.map((heroe) => (
+            <TarjetaHeroe
+              key={heroe.id}
+              heroe={heroe}
+              onReclutar={onReclutar}
+              onRetirar={onRetirar}
+              enEquipo={ids.includes(heroe.id)}
+              deshabilitado={ids.length >= 4}
+            />
+          ))}
+        </div>
       )}
     </section>
   );
