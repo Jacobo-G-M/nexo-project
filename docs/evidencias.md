@@ -192,10 +192,20 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 
 ## Módulo 4 · Componentes UI modernos
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** implementar el componente `EstadoCatalogo(props)` en `labs/vite/src/EstadoCatalogo.tsx` sin modificar el contrato de `Props`, cubriendo los cuatro estados (`cargando` con `role="status"`, `error` con `props.error` en `role="alert"` y botón `Reintentar`, `listo` vacío con «Sin héroes» y `listo` con datos mostrando un botón por héroe que llama `onSeleccionar(id)`); importarlo en `labs/vite/src/App.tsx` y comprobar los cuatro estados con ratón y teclado.
+
+**Dónde:**
+- `labs/vite/src/EstadoCatalogo.tsx`, líneas 1-34 → tipo `Props` intacto y componente `EstadoCatalogo(props)` con retornos tempranos para `cargando` (`role="status"`), `error` (`role="alert"` + `<button type="button" onClick={props.onReintentar}>`), vacío (`Sin héroes`) y listado semántico `<ul>` con `<button type="button">` nativos conectados a `props.onSeleccionar(h.id)`.
+- `labs/vite/src/App.tsx`, líneas 50-53 y 109-115 → manejador `manejarEleccion(id)` que actualiza `seleccionado` e integración de `<EstadoCatalogo estado={carga.estado} heroes={visibles} error={error} onReintentar={reintentar} onSeleccionar={manejarEleccion} />` reemplazando los ternarios previos de carga, error y vacío.
+- `labs/vite/src/App.tsx`, líneas 117-163 → mantiene los controles de filtro visibles en estado `"listo"` (incluso sin resultados) y renderiza la cuadrícula `<TarjetaHeroe />` debajo cuando `visibles.length > 0`.
+
+**Cómo se comprueba:**
+- `node --test tests/estadoCatalogo.test.ts` → 4 de 4 casos en verde: verifica HTML con `role="status"` en `cargando`, `role="alert"` + mensaje recibido + callback `onReintentar` en `error`, texto «Sin héroes» con lista vacía, y lista `<ul>` con botones `<button type="button">` invocando `onSeleccionar(37)` y `onSeleccionar(42)`.
+- Suite acumulada (`node --test tests/catalogoSchema.test.ts tests/filtrar.test.ts tests/resumir.test.ts tests/reclutar.test.ts tests/etiqueta.test.ts tests/cargar.test.ts tests/equipoReducer.test.ts tests/filtros.test.ts tests/estadoCatalogo.test.ts`) → 37 de 37 casos en verde en 9 suites.
+- `npm run typecheck` (`tsc --noEmit`) → sin errores; `npm run build` → `vite v8.4.0` transformó 126 módulos en 150 ms (y 146 ms tras añadir las pruebas).
+- Comprobación manual en la app (`npm run dev`): pulsar `Recargar catálogo` muestra el estado `cargando` (`role="status"`); abrir `/?fixture=invalido` muestra el error en `role="alert"` con botón `Reintentar`; escribir un filtro sin coincidencias muestra «Sin héroes» sin ocultar los controles; con resultados, navegar con `Tab` y activar un botón con `Enter`/`Space` o ratón actualiza el aviso `Héroe elegido`.
+
+**Decisión propia:** mantuve `EstadoCatalogo` como un componente UI presentacional desacoplado respetando el contrato mínimo de `Props` (`{ id, nombre }[]`) en lugar de incrustar `TarjetaHeroe` o el Context dentro de él; en `VistaCatalogo` lo saqué fuera de los antiguos ternarios de carga/error/vacío para que gestione de verdad los cuatro estados, dejando los filtros visibles en estado `"listo"` (evitando quedar atrapado al buscar sin coincidencias) y usando botones `<button type="button">` nativos en una lista `<ul>` para garantizar navegación y activación por teclado sin ARIA redundante. Commit `1c8be2e`.
 
 ## Módulo 3 · Tooling y flujo de desarrollo
 
