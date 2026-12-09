@@ -37,7 +37,7 @@ export default async function Formacion({ params }: Props) {
             <FiltrosCatalogo heroes={heroes} />
           </Suspense>
         </section>
-        <PanelEquipo misionId={misionId} />
+        <PanelEquipo misionId={misionId} heroes={heroes} />
       </div>
     </main>
   );
