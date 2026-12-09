@@ -289,10 +289,24 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 
 ## Módulo 5 · Servicios web
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** implementar en `apps/web/lib/servicios.ts` los métodos `obtenerHeroes(pagina)` (`GET /heroes?pagina={pagina}`), `obtenerHeroe(id)` (`GET /heroes/{id}`) y `crearEquipo(token, datos)` (`POST /equipos` con `Content-Type: application/json` y `Authorization: Bearer <token>`) sobre `/api/nexo/v2`, devolviendo el JSON recibido, rechazando HTTP fallido con `Error` que conserve `error.mensaje` de la API y `status` numérico, y propagando errores de red sin `status`; importarlos (o separarlos en `catalogo.ts` y `equipos.ts`) en catálogo, detalle y formulario mostrando carga, error, reintento y resultado.
+
+**Dónde:**
+- `apps/web/lib/servicios.ts`, líneas 1-138 → tipos `EntradaEquipo`, `Pagina<T>`, `Equipo` y `ErrorHttp`; helpers internos `leerErrorApi` (extrae `error.mensaje` y `error.codigo` del sobre `{ error: { codigo, mensaje } }` de la API v2) y `pedirJSON` (adjunta `status` numérico en respuestas `!ok`, propaga fallos de red sin `status` y rechaza respuestas malformadas con `Error("Respuesta inválida")`), junto a `obtenerHeroes`, `obtenerHeroe` y `crearEquipo`.
+- `apps/web/lib/catalogo.ts`, líneas 1-6 y `apps/web/lib/equipos.ts`, líneas 1-6 → módulos separados por dominio que re-exportan `obtenerHeroes`/`obtenerHeroe` y `crearEquipo` (preparando `equipos.ts` para el CRUD completo del paso 18).
+- `apps/web/app/catalogo/page.tsx`, líneas 1-33 y `apps/web/components/CatalogoPaginado.tsx`, líneas 1-105 → Server Component dinámico (`export const dynamic = "force-dynamic"`) que carga la página inicial con `obtenerHeroes(paginaInicial)` y delega en `CatalogoPaginado` la navegación `Anterior`/`Siguiente`/`Recargar página` con estados de carga (`role="status"`), error (`role="alert"` + botón `Reintentar`) y tarjetas filtrables.
+- `apps/web/app/heroes/[id]/page.tsx`, líneas 1-81 y `packages/dominio/tipos.ts`, líneas 1-29 → consulta `obtenerHeroe(idNum)`, redirige a `notFound()` si el ID es inválido o si la API responde `404` (dejando otros errores subir a `app/error.tsx` con `Intentar de nuevo`), y muestra retrato, rol, coste, poder, descripción y estadísticas recorriendo el objeto con `Object.entries`.
+- `apps/web/app/formacion/[id]/page.tsx`, líneas 1-44 y `apps/web/components/PanelEquipo.tsx`, líneas 1-196 → pasa `heroes` al panel lateral, muestra los 4 puestos del escuadrón con `Retirar`/`Vaciar`, calcula el resumen con `resumirEquipo` e integra el formulario `Guardar equipo` que llama a `crearEquipo(token, { nombre, integrantes })` mostrando carga, error con `Reintentar` y resultado (`Equipo guardado` en `role="status"`).
+
+**Cómo se comprueba:**
+- Pruebas del editor del taller en el navegador → aprobadas para `obtenerHeroes`, `obtenerHeroe` y `crearEquipo` (incluyendo conservación de `error.mensaje`, `status` y propagación de error de red).
+- `npx vitest run tests/servicios.test.ts` → 8 de 8 casos en verde (330 ms): `GET /heroes?pagina=1` paginado, JSON malformado (`Respuesta inválida` sin `status`), `GET /heroes/37`, `404` con `error.mensaje`/`codigo`/`status`, `POST /equipos` con `Content-Type` + `Authorization: Bearer` + cuerpo JSON, `401`, fallo de red sin `status` y re-exportación en `catalogo.ts`/`equipos.ts`.
+- Suite acumulada (`npm test`) → `Test Files 13 passed (13)`, `Tests 66 passed (66)` en 1.14 s.
+- Comprobación en vivo contra `https://frontend-ucaldas-yanethm.fly.dev/api/nexo/v2`: `GET /heroes?pagina=1` devolvió `count: 18`, 6 resultados y `next` a página 2; `GET /heroes/1` devolvió `Voltaria` (`Vanguardia`, `18` créditos); `GET /heroes/9999` respondió `404` (`HTTP_404: Recurso inexistente`); `POST /equipos` sin token respondió `401` (`HTTP_401: Inicia sesión`).
+- Raíz: `npm run lint` (0 errores/warnings), `npm run format:check` (`All matched files use Prettier code style!`), `npm run typecheck` (exit 0) y `npm run build` (`127 modules transformed`, 201 ms).
+- `apps/web`: `npm run lint` → 0 errores y 0 warnings; `npm run build` → Next.js 16.5.1 (Turbopack) compiló en 859 ms, TypeScript sin errores, con `/catalogo`, `/formacion/[id]` y `/heroes/[id]` renderizados dinámicamente (`ƒ`).
+
+**Decisión propia:** centralicé la lectura del formato de error `{ error: { codigo, mensaje } }` y la validación de JSON en `pedirJSON`/`leerErrorApi` dentro de `apps/web/lib/servicios.ts`, y expuse las fachadas `catalogo.ts` y `equipos.ts` para evitar duplicación y dejar la estructura lista para el paso 18; en `/heroes/[id]` distinguí `404` (delegado a `notFound()` para mostrar `not-found.tsx`) de otros errores HTTP o de red (propagados a `app/error.tsx` con reintento), y en `PanelEquipo.tsx` mantuve las etiquetas accesibles `Nombre del equipo`, `Guardar equipo` y `Equipo guardado` (`role="status"`) junto al token de `useSesion()` en memoria (con campo opcional temporal hasta el paso 19) para alinear desde ya el formulario con el recorrido E2E. Commit `8a65ceb`.
 
 ## Módulo 5 · REST API
 
