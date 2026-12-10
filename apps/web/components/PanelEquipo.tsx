@@ -9,7 +9,8 @@ import { resumirEquipo } from "../../../packages/dominio/resumir";
 import { useEquipo } from "../context/equipo";
 import { useSesion } from "../context/sesion";
 import { crearEquipo, type Equipo, type ErrorHttp } from "@/lib/equipos";
-import { crearAsignacion, type Asignacion } from "@/lib/asignaciones";
+import { listarAsignaciones, type Asignacion } from "@/lib/asignaciones";
+import { asignarEquipo, type AsignacionGraphQL } from "@/lib/consultas";
 import { interpretarEquipo } from "@/lib/respuestaEquipo";
 import {
   aFormDataEquipo,
@@ -17,7 +18,6 @@ import {
   leerFormulario,
   type ValoresFormularioEquipo,
 } from "@/lib/formulario";
-import { Pendiente } from "./Pendiente";
 
 function describirFallo(err: unknown, respaldo: string): string {
   const errorHttp = err as ErrorHttp;
@@ -44,9 +44,11 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
   const [equipoGuardado, setEquipoGuardado] = useState<Equipo | null>(null);
   const [asignando, setAsignando] = useState(false);
   const [errorAsignacion, setErrorAsignacion] = useState<string | null>(null);
-  const [asignacionCreada, setAsignacionCreada] = useState<Asignacion | null>(
-    null
-  );
+  const [asignacionCreada, setAsignacionCreada] =
+    useState<AsignacionGraphQL | null>(null);
+  const [asignacionesActualizadas, setAsignacionesActualizadas] = useState<
+    Asignacion[] | null
+  >(null);
 
   const {
     control,
@@ -148,22 +150,22 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
     setAsignacionCreada(null);
 
     try {
-      const creada = await crearAsignacion(tokenActivo, {
+      const creada = await asignarEquipo(tokenActivo, {
         equipoId: equipoGuardado.id,
         misionId,
       });
       setAsignacionCreada(creada);
+      if (tokenActivo) {
+        const lista = await listarAsignaciones(tokenActivo);
+        setAsignacionesActualizadas(lista);
+      }
     } catch (err) {
       const errorHttp = err as ErrorHttp;
       if (errorHttp.status === 401 && sesion) {
         limpiarSesion();
       }
-      const prefijo =
-        typeof errorHttp.status === "number"
-          ? `Error ${errorHttp.status}: `
-          : "";
       setErrorAsignacion(
-        `${prefijo}${errorHttp instanceof Error ? errorHttp.message : "No se pudo asignar el equipo"}`
+        err instanceof Error ? err.message : "No se pudo asignar el equipo"
       );
     } finally {
       setAsignando(false);
@@ -341,35 +343,46 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
             onClick={() => void asignarEquipoAMision()}
             disabled={asignando}
           >
-            {asignando ? "Asignando…" : `Asignar a misión ${misionId}`}
+            {asignando ? "Asignando…" : "Asignar"}
           </button>
         </div>
       )}
 
       {errorAsignacion && (
         <div role="alert">
-          <p>{errorAsignacion}</p>
+          <p>Error GraphQL: {errorAsignacion}</p>
           <button
             type="button"
             onClick={() => void asignarEquipoAMision()}
             disabled={asignando}
           >
-            Reintentar asignación
+            Reintentar
           </button>
         </div>
       )}
 
       {asignacionCreada && (
-        <p role="status">
-          Asignación #{asignacionCreada.id} creada para la misión #
-          {asignacionCreada.misionId}.
-        </p>
+        <div role="status">
+          <p>
+            Asignación #{asignacionCreada.id} creada por GraphQL (equipo #
+            {asignacionCreada.equipoId} → misión #{asignacionCreada.misionId}).
+          </p>
+        </div>
       )}
 
-      <Pendiente pasos={[22]} titulo="Asignación por GraphQL">
-        En el paso 22: consultar el briefing de la misión y asignar el equipo
-        mediante GraphQL con asignarEquipo.
-      </Pendiente>
+      {asignacionesActualizadas && (
+        <section aria-label="Asignaciones actualizadas">
+          <h3>Tus asignaciones ({asignacionesActualizadas.length})</h3>
+          <ul>
+            {asignacionesActualizadas.map((item) => (
+              <li key={item.id}>
+                Asignación #{item.id} · Equipo #{item.equipoId} → Misión #
+                {item.misionId}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </aside>
   );
 }
