@@ -310,10 +310,23 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 
 ## Módulo 5 · REST API
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** implementar los 12 métodos REST en `apps/web/lib/operaciones.ts` (y organizarlos en `apps/web/lib/equipos.ts` conservando `crearEquipo` y `apps/web/lib/asignaciones.ts`) para `GET` colección (`listar*` devolviendo array), `GET /{id}` (`obtener*`), `POST` (`crear*`), `PUT /{id}` (`reemplazar*`), `PATCH /{id}` (`actualizar*`) y `DELETE /{id}` (`eliminar*` devolviendo `undefined` en `204` sin invocar `response.json()`), todos con `Authorization: Bearer <token>`, `Content-Type: application/json` en escritura, propagación de errores `400/401/403/404/409` con `status` y `error.mensaje` y errores de red sin `status`, conectados a listas, formularios y botones que vuelven a consultar tras cada escritura.
+
+**Dónde:**
+- `apps/web/lib/operaciones.ts`, líneas 1-231 → tipos `EntradaEquipo`, `Equipo`, `EntradaAsignacion`, `Asignacion` y `ErrorHttp`, helpers `leerErrorApi`, `pedirPrivado`, `pedirLista` y `pedirRecurso`, y los 12 métodos REST: `listarEquipos`, `obtenerEquipo`, `crearEquipo`, `reemplazarEquipo`, `actualizarEquipo`, `eliminarEquipo`, `listarAsignaciones`, `obtenerAsignacion`, `crearAsignacion`, `reemplazarAsignacion`, `actualizarAsignacion` y `eliminarAsignacion`.
+- `apps/web/lib/equipos.ts`, líneas 1-11; `apps/web/lib/asignaciones.ts`, líneas 1-11 y `apps/web/lib/servicios.ts`, líneas 1-74 → reparten los métodos en `equipos.ts` (6) y `asignaciones.ts` (6), reutilizando `leerErrorApi` y `crearEquipo` de `operaciones.ts` sin duplicar lógica ni romper los imports del paso 17.
+- `apps/web/app/equipos/page.tsx`, líneas 1-18 y `apps/web/components/GestorEquipos.tsx`, líneas 1-697 → vista `/equipos` con enlace a `/ingresar` sin sesión, carga simultánea de `listarEquipos` y `listarAsignaciones`, consulta de detalle (`obtenerEquipo`/`obtenerAsignacion`), edición parcial con `PATCH` (`Guardar cambios`) y reemplazo completo con `PUT` (`Reemplazar equipo (PUT)` / `Reemplazar asignación (PUT)`), creación de asignaciones (`crearAsignacion`), eliminación `DELETE` (`204`) y recarga automática desde la API tras cada escritura; muestra errores HTTP (`400`, `401`, `403`, `404`, `409`) en `role="alert"` con botón `Reintentar`.
+- `apps/web/components/PanelEquipo.tsx`, líneas 1-259 → además de `crearEquipo`, conecta `crearAsignacion(token, { equipoId, misionId })` tras guardar un equipo en `/formacion/[id]` con estados de carga, error/reintento y confirmación.
+- `tests/operaciones.test.ts`, líneas 1-346 → 20 pruebas unitarias en Vitest que verifican URL, verbo HTTP, `Authorization`, `Content-Type`, cuerpo JSON, `204` sin llamar a `response.json()`, matriz de errores `400/401/403/404/409`, fallo de red sin `status`, validación de array en listas y re-exportación en `equipos.ts`/`asignaciones.ts`.
+
+**Cómo se comprueba:**
+- Pruebas del editor del taller en el navegador (`apps/web/lib/operaciones.ts`) → aprobadas las 12 operaciones (URL, verbo, token, cuerpo, retorno real, `204` sin JSON y errores `400/401/403/404/409` y de red).
+- `npx vitest run tests/operaciones.test.ts` → 20 de 20 casos en verde (578 ms).
+- Suite acumulada (`npm test`) → `Test Files 14 passed (14)`, `Tests 86 passed (86)` en 1.19 s (incluyendo las 8 pruebas previas de `tests/servicios.test.ts` sin regresiones).
+- Raíz: `npm run lint` (0 errores/warnings), `npm run format:check` (`All matched files use Prettier code style!`), `npm run typecheck` (exit 0) y `npm run build` (`127 modules transformed`, 369 ms).
+- `apps/web`: `npm run lint` → 0 errores y 0 warnings; `npm run build` → Next.js 16.5.1 (Turbopack) compiló en 1639 ms, TypeScript sin errores, generando todas las rutas incluyendo `/equipos` y `/formacion/[id]`.
+
+**Decisión propia:** unifiqué los 12 métodos privados sobre un único helper `pedirPrivado` en `apps/web/lib/operaciones.ts` que inyecta `Authorization: Bearer` en todas las rutas, agrega `Content-Type: application/json` solo cuando hay cuerpo (`POST`/`PUT`/`PATCH`) y retorna `undefined` inmediatamente en `DELETE`/`204` antes de tocar `respuesta.json()`; re-exporté `equipos.ts` y `asignaciones.ts` desde `operaciones.ts` (y compartí `crearEquipo`/`leerErrorApi` con `servicios.ts`) para mantener una sola fuente de verdad, y en `GestorEquipos.tsx` derivé el estado de carga inicial con `claveActual`/`claveResuelta` (evitando `setState` síncrono en `useEffect`), consultando de nuevo `listarEquipos` y `listarAsignaciones` tras cada escritura y conservando las etiquetas exactas (`Editar`, `Nombre del equipo`, `Guardar cambios`, `Eliminar` y `<strong>{equipo.nombre}</strong>`) requeridas por el recorrido E2E. Commit `7ef8c1f`.
 
 ## Módulo 5 · Autenticación y autorización
 
