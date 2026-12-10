@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { etiquetaMision } from "../../../packages/dominio/etiqueta";
 import { filtrarHeroes } from "../../../packages/dominio/filtrar";
 import { sumarCreditos } from "../../../packages/dominio/reclutar";
@@ -10,6 +10,12 @@ import { EquipoProvider } from "./context/EquipoContext";
 import { useEquipo } from "./context/equipoContexto";
 import { serializarFiltros } from "../../../packages/dominio/filtros";
 import { EstadoCatalogo } from "./EstadoCatalogo";
+import {
+  calcularPotenciaEquipo,
+  cargarMotorPotencia,
+  mediaFallbackJS,
+  type MotorPotencia,
+} from "./potenciaWasm";
 
 const DetalleMision = lazy(() => import("./DetalleMision"));
 
@@ -167,20 +173,44 @@ function VistaCatalogo({ url }: PropsCatalogo) {
 
 function VistaFormacion({ heroes }: { heroes: Heroe[] }) {
   const { ids, dispatch } = useEquipo();
+  const [motor, setMotor] = useState<MotorPotencia>({
+    media: mediaFallbackJS,
+    origen: "js",
+  });
+
+  useEffect(() => {
+    let cancelado = false;
+    cargarMotorPotencia("/potencia.wasm").then((cargado) => {
+      if (!cancelado) {
+        setMotor(cargado);
+      }
+    });
+    return () => {
+      cancelado = true;
+    };
+  }, []);
+
   const integrantes = heroes.filter((h) => ids.includes(h.id));
   const resumen = resumirEquipo(integrantes);
+  const potencia = calcularPotenciaEquipo(integrantes, motor.media);
 
   return (
     <section aria-label="Formación del equipo">
       <p>
-        Formación: <strong>{integrantes.length}</strong> / 4
+        Formación: <strong>{integrantes.length}</strong> / 4 · Motor de
+        potencia:{" "}
+        <strong>
+          {motor.origen === "wasm"
+            ? "WebAssembly (potencia.wasm)"
+            : "Fallback JavaScript"}
+        </strong>
       </p>
       {integrantes.length === 0 ? (
         <p>Aún no hay héroes en formación</p>
       ) : (
         <>
           <p>
-            Resumen del equipo: {resumen.coste} créditos · {resumen.potencia} de
+            Resumen del equipo: {resumen.coste} créditos · {potencia} de
             potencia · Roles: {resumen.roles.join(", ")}
           </p>
           <ul>

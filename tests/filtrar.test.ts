@@ -48,4 +48,17 @@ describe("Módulo 3 · Funciones flecha y anónimas (filtrarHeroes)", () => {
     const resultado = filtrarHeroes(heroesBase, "inexistente");
     assert.deepEqual(resultado, []);
   });
+
+  it("filtra opcionalmente por rol solo o combinado con nombre", () => {
+    const soloRol = filtrarHeroes(heroesBase, "", "sigilo");
+    assert.equal(soloRol.length, 1);
+    assert.equal(soloRol[0].nombre, "Bruma");
+
+    const combinado = filtrarHeroes(heroesBase, "vol", "Vanguardia");
+    assert.equal(combinado.length, 1);
+    assert.equal(combinado[0].nombre, "Voltaria");
+
+    const sinCoincidencia = filtrarHeroes(heroesBase, "vol", "Sigilo");
+    assert.deepEqual(sinCoincidencia, []);
+  });
 });

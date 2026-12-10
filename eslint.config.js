@@ -13,6 +13,8 @@ export default tseslint.config(
       ".next/**",
       "plantillas/**",
       "tests/e2e/**",
+      "apps/**",
+      "labs/signals/**",
     ],
   },
   js.configs.recommended,

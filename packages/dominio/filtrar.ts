@@ -1,10 +1,19 @@
 import type { Heroe } from "./tipos";
 
-export const filtrarHeroes = (heroes: Heroe[], texto: string): Heroe[] => {
-  const textoNormalizado = texto.toLocaleLowerCase().trim();
-  if (!textoNormalizado) return [...heroes];
+export const filtrarHeroes = (
+  heroes: Heroe[],
+  nombre: string,
+  rol: string | null = null
+): Heroe[] => {
+  const nombreNormalizado = nombre.toLocaleLowerCase().trim();
+  const rolNormalizado = rol?.toLocaleLowerCase().trim();
 
-  return heroes.filter((h) =>
-    h.nombre.toLocaleLowerCase().includes(textoNormalizado)
-  );
+  return heroes.filter((h) => {
+    const nombreCoincide =
+      !nombreNormalizado ||
+      h.nombre.toLocaleLowerCase().includes(nombreNormalizado);
+    const rolCoincide =
+      !rolNormalizado || h.rol.toLocaleLowerCase().includes(rolNormalizado);
+    return nombreCoincide && rolCoincide;
+  });
 };

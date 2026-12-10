@@ -1,0 +1,388 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useFieldArray, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import type { Heroe } from "../../../packages/dominio/tipos";
+import { resumirEquipo } from "../../../packages/dominio/resumir";
+import { useEquipo } from "../context/equipo";
+import { useSesion } from "../context/sesion";
+import { crearEquipo, type Equipo, type ErrorHttp } from "@/lib/equipos";
+import { listarAsignaciones, type Asignacion } from "@/lib/asignaciones";
+import { asignarEquipo, type AsignacionGraphQL } from "@/lib/consultas";
+import { interpretarEquipo } from "@/lib/respuestaEquipo";
+import {
+  aFormDataEquipo,
+  formularioEquipoSchema,
+  leerFormulario,
+  type ValoresFormularioEquipo,
+} from "@/lib/formulario";
+
+function describirFallo(err: unknown, respaldo: string): string {
+  const errorHttp = err as ErrorHttp;
+  if (typeof errorHttp?.status === "number") {
+    return `Error HTTP ${errorHttp.status}: ${errorHttp.message}`;
+  }
+  if (err instanceof Error && err.message === "Respuesta inválida") {
+    return "Error de formato: Respuesta inválida";
+  }
+  return `Error de red: ${err instanceof Error ? err.message : respaldo}`;
+}
+
+type Props = {
+  misionId: number;
+  heroes?: Heroe[];
+};
+
+// Panel lateral de la formación: el equipo actual, sus cifras y el formulario
+// validado con React Hook Form + zodResolver + campos dinámicos (useFieldArray).
+export function PanelEquipo({ misionId, heroes = [] }: Props) {
+  const { ids, despachar } = useEquipo();
+  const { sesion, limpiarSesion } = useSesion();
+
+  const [equipoGuardado, setEquipoGuardado] = useState<Equipo | null>(null);
+  const [asignando, setAsignando] = useState(false);
+  const [errorAsignacion, setErrorAsignacion] = useState<string | null>(null);
+  const [asignacionCreada, setAsignacionCreada] =
+    useState<AsignacionGraphQL | null>(null);
+  const [asignacionesActualizadas, setAsignacionesActualizadas] = useState<
+    Asignacion[] | null
+  >(null);
+
+  const {
+    control,
+    register,
+    handleSubmit,
+    setError,
+    clearErrors,
+    formState: { errors, isSubmitting },
+  } = useForm<ValoresFormularioEquipo>({
+    resolver: zodResolver(formularioEquipoSchema),
+    defaultValues: {
+      nombre: "",
+      puestos: ids.map((id) => ({ heroeId: id })),
+    },
+  });
+
+  const { fields, append, remove, replace } = useFieldArray({
+    control,
+    name: "puestos",
+  });
+
+  // Sincroniza las altas/bajas hechas desde las tarjetas del catálogo con useFieldArray.
+  useEffect(() => {
+    replace(ids.map((id) => ({ heroeId: id })));
+  }, [ids, replace]);
+
+  const integrantes = ids
+    .map((id) => heroes.find((heroe) => heroe.id === id))
+    .filter((heroe): heroe is Heroe => Boolean(heroe));
+
+  const resumen = resumirEquipo(integrantes);
+
+  function anadirPuestoDinamico() {
+    if (ids.length >= 4) return;
+    const disponible = heroes.find((heroe) => !ids.includes(heroe.id));
+    if (!disponible) return;
+    despachar({ tipo: "añadir", id: disponible.id });
+    append({ heroeId: disponible.id });
+    clearErrors("puestos");
+  }
+
+  function retirarPuesto(indice: number, heroeId: number) {
+    despachar({ tipo: "retirar", id: heroeId });
+    remove(indice);
+  }
+
+  function cambiarHeroeEnPuesto(idAnterior: number, idNuevo: number) {
+    if (!Number.isInteger(idNuevo) || idNuevo <= 0 || idNuevo === idAnterior) {
+      return;
+    }
+    despachar({ tipo: "retirar", id: idAnterior });
+    despachar({ tipo: "añadir", id: idNuevo });
+    clearErrors("puestos");
+  }
+
+  async function onSubmit(valores: ValoresFormularioEquipo) {
+    clearErrors("root.servidor");
+    setEquipoGuardado(null);
+    setAsignacionCreada(null);
+    setErrorAsignacion(null);
+
+    const form = aFormDataEquipo(valores);
+    const validacion = leerFormulario(form);
+
+    if (!validacion.success) {
+      const primerError =
+        validacion.error.issues[0]?.message ?? "Revisa los datos del equipo";
+      setError("root.servidor", { message: primerError });
+      return;
+    }
+
+    const tokenActivo = sesion?.token ?? "";
+    try {
+      const respuesta: unknown = await crearEquipo(tokenActivo, validacion.data);
+      const interpretado = interpretarEquipo(respuesta);
+      if (!interpretado.ok) {
+        setError("root.servidor", {
+          message: `Error de formato: ${interpretado.error}`,
+        });
+        return;
+      }
+      setEquipoGuardado(interpretado.equipo);
+    } catch (err) {
+      const errorHttp = err as ErrorHttp;
+      if (errorHttp.status === 401 && sesion) {
+        limpiarSesion();
+      }
+      setError("root.servidor", {
+        message: describirFallo(err, "No se pudo guardar el equipo"),
+      });
+    }
+  }
+
+  async function asignarEquipoAMision() {
+    if (!equipoGuardado) return;
+    const tokenActivo = sesion?.token ?? "";
+    setAsignando(true);
+    setErrorAsignacion(null);
+    setAsignacionCreada(null);
+
+    try {
+      const creada = await asignarEquipo(tokenActivo, {
+        equipoId: equipoGuardado.id,
+        misionId,
+      });
+      setAsignacionCreada(creada);
+      if (tokenActivo) {
+        const lista = await listarAsignaciones(tokenActivo);
+        setAsignacionesActualizadas(lista);
+      }
+    } catch (err) {
+      const errorHttp = err as ErrorHttp;
+      if (errorHttp.status === 401 && sesion) {
+        limpiarSesion();
+      }
+      setErrorAsignacion(
+        err instanceof Error ? err.message : "No se pudo asignar el equipo"
+      );
+    } finally {
+      setAsignando(false);
+    }
+  }
+
+  const errorPuestos = errors.puestos?.message ?? errors.puestos?.root?.message;
+
+  return (
+    <aside className="panel-equipo" aria-label="Tu equipo">
+      <p className="kicker">
+        Misión {misionId} · {ids.length} de 4 héroes
+      </p>
+
+      <section aria-label="Resumen del equipo">
+        <h2>Resumen</h2>
+        <p>Coste total: {resumen.coste} créditos</p>
+        <p>Potencia: {resumen.potencia}</p>
+        <p>
+          Roles:{" "}
+          {resumen.roles.length > 0 ? resumen.roles.join(", ") : "Ninguno"}
+        </p>
+      </section>
+
+      <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate>
+        <div>
+          <label htmlFor="nombre-equipo">Nombre del equipo</label>
+          <input
+            id="nombre-equipo"
+            type="text"
+            placeholder="Ej. Escuadrón Nexo"
+            aria-invalid={Boolean(errors.nombre)}
+            aria-describedby={errors.nombre ? "error-nombre-equipo" : undefined}
+            {...register("nombre")}
+          />
+          {errors.nombre && (
+            <p id="error-nombre-equipo" role="alert">
+              {errors.nombre.message}
+            </p>
+          )}
+        </div>
+
+        <fieldset aria-describedby={errorPuestos ? "error-puestos-equipo" : undefined}>
+          <legend>Puestos del escuadrón (2 a 4 héroes)</legend>
+
+          {fields.length === 0 ? (
+            <p>Recluta héroes en el catálogo o añade un puesto dinámico.</p>
+          ) : (
+            <ol>
+              {fields.map((field, indice) => {
+                const heroeActual = heroes.find((h) => h.id === field.heroeId);
+                const errorFila = errors.puestos?.[indice]?.heroeId?.message;
+                const campoId = `puesto-heroe-${indice}`;
+                const errorFilaId = `error-puesto-${indice}`;
+
+                return (
+                  <li key={field.id}>
+                    <label htmlFor={campoId}>Puesto {indice + 1}</label>{" "}
+                    {heroes.length > 0 ? (
+                      <select
+                        id={campoId}
+                        aria-invalid={Boolean(errorFila)}
+                        aria-describedby={errorFila ? errorFilaId : undefined}
+                        {...register(`puestos.${indice}.heroeId`, {
+                          valueAsNumber: true,
+                          onChange: (e) =>
+                            cambiarHeroeEnPuesto(
+                              field.heroeId,
+                              Number(e.target.value)
+                            ),
+                        })}
+                      >
+                        {heroes.map((heroe) => (
+                          <option key={heroe.id} value={heroe.id}>
+                            {heroe.nombre} ({heroe.rol} · {heroe.coste} cr.)
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        id={campoId}
+                        type="number"
+                        aria-invalid={Boolean(errorFila)}
+                        aria-describedby={errorFila ? errorFilaId : undefined}
+                        {...register(`puestos.${indice}.heroeId`, {
+                          valueAsNumber: true,
+                        })}
+                      />
+                    )}{" "}
+                    {heroeActual && (
+                      <span>
+                        ({heroeActual.rol} · {heroeActual.coste} créditos)
+                      </span>
+                    )}{" "}
+                    <button
+                      type="button"
+                      onClick={() => retirarPuesto(indice, field.heroeId)}
+                    >
+                      Retirar
+                    </button>
+                    {errorFila && (
+                      <p id={errorFilaId} role="alert">
+                        {errorFila}
+                      </p>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+
+          <div>
+            <button
+              type="button"
+              onClick={anadirPuestoDinamico}
+              disabled={fields.length >= 4 || heroes.length <= ids.length}
+            >
+              Añadir puesto
+            </button>{" "}
+            <button
+              type="button"
+              onClick={() => despachar({ tipo: "vaciar" })}
+              disabled={ids.length === 0}
+            >
+              Vaciar escuadrón
+            </button>
+          </div>
+
+          {errorPuestos && (
+            <p id="error-puestos-equipo" role="alert">
+              {errorPuestos}
+            </p>
+          )}
+        </fieldset>
+
+        {!sesion && (
+          <p>
+            <Link href="/ingresar">Inicia sesión</Link> para guardar equipos en
+            tu cuenta.
+          </p>
+        )}
+
+        <button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? "Guardando…" : "Guardar equipo"}
+        </button>
+      </form>
+
+      {isSubmitting && <p role="status">Guardando equipo en la API…</p>}
+
+      {errors.root?.servidor && (
+        <div role="alert">
+          <p>{errors.root.servidor.message}</p>
+          <button
+            type="button"
+            onClick={() => void handleSubmit(onSubmit)()}
+            disabled={isSubmitting}
+          >
+            Reintentar
+          </button>
+        </div>
+      )}
+
+      {equipoGuardado && (
+        <div role="status">
+          <p>
+            Equipo guardado: <strong>{equipoGuardado.nombre}</strong> (ID #
+            {equipoGuardado.id})
+          </p>
+          <p>
+            Coste: {equipoGuardado.coste} créditos · Potencia:{" "}
+            {equipoGuardado.potencia}
+          </p>
+          <button
+            type="button"
+            onClick={() => void asignarEquipoAMision()}
+            disabled={asignando}
+          >
+            {asignando ? "Asignando…" : "Asignar"}
+          </button>
+        </div>
+      )}
+
+      {errorAsignacion && (
+        <div role="alert">
+          <p>Error GraphQL: {errorAsignacion}</p>
+          <button
+            type="button"
+            onClick={() => void asignarEquipoAMision()}
+            disabled={asignando}
+          >
+            Reintentar
+          </button>
+        </div>
+      )}
+
+      {asignacionCreada && (
+        <div role="status">
+          <p>
+            Asignación #{asignacionCreada.id} creada por GraphQL (equipo #
+            {asignacionCreada.equipoId} → misión #{asignacionCreada.misionId}).
+          </p>
+        </div>
+      )}
+
+      {asignacionesActualizadas && (
+        <section aria-label="Asignaciones actualizadas">
+          <h3>Tus asignaciones ({asignacionesActualizadas.length})</h3>
+          <ul>
+            {asignacionesActualizadas.map((item) => (
+              <li key={item.id}>
+                Asignación #{item.id} · Equipo #{item.equipoId} → Misión #
+                {item.misionId}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </aside>
+  );
+}
