@@ -393,10 +393,24 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 
 ## Módulo 5 · GraphQL
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** implementar en `apps/web/lib/consultas.ts` las funciones `consultarMision(id)` (consulta `mision(id: $id)` con `$id: Int!`, solicitando `nombre`, `lugar { nombre }` y `heroes { id nombre rol }` y devolviendo `data.mision`) y `asignarEquipo(token, input)` (mutación `asignarEquipo(input: $input)` con `$input: AsignarInput!`, pidiendo `id`, `equipoId` y `misionId`, enviando `Authorization: Bearer <token>` y devolviendo `data.asignarEquipo`), ambas por `POST /graphql` con `{ query, variables }` rechazando `errors` incluso con HTTP `200`, HTTP fallido y red; mostrar el detalle de misión y conectar la mutación al botón `Asignar` actualizando la lista y permitiendo reintentar errores GraphQL (sin implementar resolvers).
+
+**Dónde:**
+- `apps/web/lib/consultas.ts`, líneas 1-177 → define `HeroeMision`, `MisionGraphQL`, `EntradaAsignarGraphQL`, `AsignacionGraphQL`, las operaciones `CONSULTA_MISION` (`$id: Int!`) y `MUTACION_ASIGNAR` (`$input: AsignarInput!`), el ejecutor `ejecutarGraphQL` (envía `POST /graphql`, rechaza `errors` incluso con HTTP `200`, HTTP fallido con `status` y fallos de red sin `status`), `consultarMision(id)` y `asignarEquipo(token, input)`.
+- `apps/web/components/BriefingMision.tsx`, líneas 1-144; `apps/web/app/formacion/[id]/page.tsx`, líneas 1-59 y `apps/web/app/esqueleto.css`, líneas 76-88 → consulta `consultarMision(misionId)` desde el Server Component de `/formacion/[id]`, muestra nombre, lugar, presupuesto, objetivo, roles y héroes compatibles, ofrece el briefing en un `<dialog>` nativo (`showModal()`, foco atrapado, `Escape`, retorno automático de foco y `overscroll-behavior: contain`) y maneja errores GraphQL con botón `Reintentar`.
+- `apps/web/components/PanelEquipo.tsx`, líneas 1-388 → conecta el botón `Asignar` a la mutación GraphQL `asignarEquipo(token, { equipoId, misionId })`, recarga y muestra la lista actualizada con `listarAsignaciones(token)` al terminar, y muestra errores GraphQL en `role="alert"` con botón `Reintentar`.
+- `tests/consultas.test.ts`, líneas 1-148 → 6 pruebas unitarias en Vitest cubriendo `consultarMision(2)`, `asignarEquipo` con `Authorization: Bearer` y `$input: AsignarInput!`, rechazo de HTTP `200` con `errors: [{ message: "Sin permiso" }]`, HTTP fallido (`401`) con `status`, fallo de red sin `status` y respuesta sin `data`.
+
+**Cómo se comprueba:**
+- Pruebas del editor del taller en el navegador (`apps/web/lib/consultas.ts`) → aprobadas (consulta válida contra el esquema de prueba, variables y autorización de la mutación, y HTTP `200` con `errors` rechazado).
+- Comprobación en vivo contra `https://frontend-ucaldas-yanethm.fly.dev/api/nexo/v2/graphql/schema` y `POST /api/nexo/v2/graphql` (`id: 1`) → devolvió HTTP `200` con `data.mision` (`Apagón en el puerto`, lugar `Puerto Cristal`, presupuesto `100`, objetivo `180`, roles `["Vanguardia", "Control"]` y 12 héroes compatibles).
+- `npx vitest run tests/consultas.test.ts` → 6 de 6 casos en verde (278 ms).
+- Suite acumulada (`npm test`) → `Test Files 18 passed (18)`, `Tests 147 passed (147)` en 1.23 s.
+- Typecheck: raíz `npm run typecheck` → exit 0; `apps/web` `npx tsc --noEmit` → exit 0.
+- Raíz: `npm run lint` (0 errores/warnings), `npm run format:check` (`All matched files use Prettier code style!`) y `npm run build` (`127 modules transformed`, 144 ms).
+- `apps/web`: `npm run lint` → 0 errores y 0 warnings; `npm run build` → Next.js 16.5.1 (Turbopack) compiló en 761 ms, TypeScript sin errores.
+
+**Decisión propia:** centralicé la comunicación GraphQL en `ejecutarGraphQL` verificando explícitamente `cuerpo.errors` incluso ante respuestas HTTP `200` (diferencia clave frente a REST) y consultando el esquema oficial `/api/nexo/v2/graphql/schema` para pedir también `presupuesto`, `objetivo` y `rolesRequeridos` en la app; para el briefing modal en `BriefingMision.tsx` utilicé el elemento nativo `<dialog>` con `showModal()` y `overscroll-behavior: contain` (foco atrapado, `Esc` y retorno de foco nativos sin reimplementar trampas manuales), y conecté `asignarEquipo` al botón `Asignar` de `PanelEquipo.tsx` refrescando `listarAsignaciones` tras cada mutación exitosa. Commit `5a29405`.
 
 ## Módulo 4 · Reactividad y signals
 
