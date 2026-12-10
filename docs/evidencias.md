@@ -372,10 +372,24 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 
 ## Módulo 5 · APIs type-safe
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** implementar en `apps/web/lib/respuestaEquipo.ts` el tipo completo `Equipo`, el type guard `esEquipo(valor)` (validando en runtime `id` y `usuarioId` enteros positivos, `nombre` string, `integrantes` array de enteros positivos, `coste` y `potencia` números finitos no negativos y `roles` array de strings, sin convertir datos inválidos con `as`) y `interpretarEquipo(valor)` devolviendo `{ ok: true, equipo: valor }` o `{ ok: false, error: "Respuesta inválida" }`; aplicarlo sobre la respuesta de `crearEquipo` (y en el listado/detalle) antes de renderizar, distinguiendo fallo de formato de rechazos HTTP o de red, y ejecutar `typecheck` para comprobar los tipos.
+
+**Dónde:**
+- `apps/web/lib/respuestaEquipo.ts`, líneas 1-80 → define `Equipo`, `ResultadoEquipo`, `ResultadoListaEquipos`, los helpers `esEnteroPositivo` y `esNumeroFinitoNoNegativo`, el type guard `esEquipo(valor: unknown): valor is Equipo` (basado en *narrowing* con `typeof`, `null`, `!Array.isArray` y `"clave" in valor`, cero `as`), `interpretarEquipo(valor)` y `interpretarListaEquipos(valor)`.
+- `apps/web/lib/operaciones.ts`, líneas 1-14 y 135-197 → unifica el tipo `Equipo` importándolo desde `respuestaEquipo.ts` y valida en el borde de red las respuestas de `listarEquipos`, `obtenerEquipo`, `crearEquipo`, `reemplazarEquipo` y `actualizarEquipo` mediante `interpretarListaEquipos` y `interpretarEquipo` (lanzando `Error("Respuesta inválida")` sin `status` si el esquema falla).
+- `apps/web/components/PanelEquipo.tsx`, líneas 11-31 y 120-143 → invoca `interpretarEquipo` sobre el resultado de `crearEquipo` antes de guardar/renderizar `equipoGuardado` y usa `describirFallo` para diferenciar en pantalla `Error HTTP {status}`, `Error de formato: Respuesta inválida` y `Error de red`.
+- `apps/web/components/GestorEquipos.tsx`, líneas 25-44, 90-170 y `apps/web/app/equipos/page.tsx`, líneas 1-17 → valida listas y detalles de equipos con `interpretarListaEquipos` e `interpretarEquipo` antes de actualizar el estado, distinguiendo errores HTTP, de formato y de red.
+- `tests/respuestaEquipo.test.ts`, líneas 1-152 → 32 pruebas unitarias en Vitest cubriendo `Equipo` válido (conservado intacto), valores `0`, `id: "83"`, `null`/`undefined`/primitivos/arrays, los 7 campos ausentes, 14 casos de tipos alterados y números no finitos (`NaN`, `Infinity`, `-Infinity`, negativos, decimales), `interpretarListaEquipos` y `crearEquipo` rechazando esquema alterado sin `status`.
+
+**Cómo se comprueba:**
+- Pruebas del editor del taller en el navegador (`apps/web/lib/respuestaEquipo.ts`) → aprobadas (campos y números finitos, rechazo de `null`/campos ausentes/tipos alterados, y resultado discriminado conservando el equipo).
+- `npx vitest run tests/respuestaEquipo.test.ts` → 32 de 32 casos en verde (306 ms).
+- Suite acumulada (`npm test`) → `Test Files 17 passed (17)`, `Tests 141 passed (141)` en 1.27 s.
+- Typecheck en ambos entornos: raíz `npm run typecheck` (`tsc --noEmit`) → exit 0; `apps/web` `npx tsc --noEmit` → exit 0.
+- Raíz: `npm run lint` (0 errores/warnings), `npm run format:check` (`All matched files use Prettier code style!`) y `npm run build` (`127 modules transformed`, 167 ms).
+- `apps/web`: `npm run lint` → 0 errores y 0 warnings; `npm run build` → Next.js 16.5.1 (Turbopack) compiló en 524 ms, TypeScript sin errores.
+
+**Decisión propia:** implementé `esEquipo` con *narrowing* nativo de TypeScript (`"clave" in valor`, `Number.isInteger`, `Number.isFinite`) evitando por completo aserciones `as` para que ninguna respuesta alterada (como `id: "83"`, `NaN` o `Infinity`) se cuele como `Equipo` válido; además apliqué defensa en profundidad validando tanto en `operaciones.ts` (borde HTTP) como explícitamente con `interpretarEquipo`/`interpretarListaEquipos` en `PanelEquipo` y `GestorEquipos` antes de renderizar, y separé los mensajes en tres categorías claras (`Error HTTP`, `Error de formato` y `Error de red`). Commit `4b50c67`.
 
 ## Módulo 5 · GraphQL
 
