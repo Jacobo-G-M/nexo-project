@@ -47,10 +47,16 @@ export function CatalogoPaginado({ paginaInicial, datosIniciales }: Props) {
   );
 
   const cargandoTodo =
-    filtroActivo && todosLosHeroes === null && errorBusquedaTotal === null;
+    filtroActivo &&
+    (cargando || (todosLosHeroes === null && errorBusquedaTotal === null));
 
   useEffect(() => {
-    if (!filtroActivo || todosLosHeroes !== null || errorBusquedaTotal !== null) {
+    if (
+      !filtroActivo ||
+      cargando ||
+      todosLosHeroes !== null ||
+      errorBusquedaTotal !== null
+    ) {
       return;
     }
 
@@ -91,6 +97,7 @@ export function CatalogoPaginado({ paginaInicial, datosIniciales }: Props) {
     };
   }, [
     filtroActivo,
+    cargando,
     todosLosHeroes,
     errorBusquedaTotal,
     totalPaginas,
@@ -172,7 +179,7 @@ export function CatalogoPaginado({ paginaInicial, datosIniciales }: Props) {
         </button>
       </nav>
 
-      {cargando && (
+      {!filtroActivo && cargando && (
         <p className={ui.textoSuave} role="status">
           Cargando página {paginaPendiente ?? paginaActual}…
         </p>
@@ -180,7 +187,7 @@ export function CatalogoPaginado({ paginaInicial, datosIniciales }: Props) {
 
       {cargandoTodo && (
         <p className={ui.textoSuave} role="status">
-          Buscando en todas las páginas del catálogo…
+          Actualizando catálogo completo…
         </p>
       )}
 
