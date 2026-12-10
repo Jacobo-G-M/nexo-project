@@ -8,10 +8,19 @@ import type { Heroe } from "../../../packages/dominio/tipos";
 import { resumirEquipo } from "../../../packages/dominio/resumir";
 import { useEquipo } from "../context/equipo";
 import { useSesion } from "../context/sesion";
-import { crearEquipo, type Equipo, type ErrorHttp } from "@/lib/equipos";
+import {
+  crearEquipo,
+  listarEquipos,
+  type Equipo,
+  type ErrorHttp,
+} from "@/lib/equipos";
 import { listarAsignaciones, type Asignacion } from "@/lib/asignaciones";
+import type { MisionCatalogo } from "@/lib/catalogoServidor";
 import { asignarEquipo, type AsignacionGraphQL } from "@/lib/consultas";
-import { interpretarEquipo } from "@/lib/respuestaEquipo";
+import {
+  interpretarEquipo,
+  interpretarListaEquipos,
+} from "@/lib/respuestaEquipo";
 import {
   aFormDataEquipo,
   formularioEquipoSchema,
@@ -33,12 +42,19 @@ function describirFallo(err: unknown, respaldo: string): string {
 
 type Props = {
   misionId: number;
+  misionNombre?: string;
+  misiones?: MisionCatalogo[];
   heroes?: Heroe[];
 };
 
 // Panel lateral de la formación: el equipo actual, sus cifras y el formulario
 // validado con React Hook Form + zodResolver + campos dinámicos (useFieldArray).
-export function PanelEquipo({ misionId, heroes = [] }: Props) {
+export function PanelEquipo({
+  misionId,
+  misionNombre,
+  misiones = [],
+  heroes = [],
+}: Props) {
   const { ids, despachar } = useEquipo();
   const { sesion, limpiarSesion } = useSesion();
 
@@ -50,6 +66,17 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
   const [asignacionesActualizadas, setAsignacionesActualizadas] = useState<
     Asignacion[] | null
   >(null);
+  const [equiposUsuario, setEquiposUsuario] = useState<Equipo[]>([]);
+
+  function nombreMision(id: number): string {
+    if (id === misionId && misionNombre) return misionNombre;
+    return misiones.find((m) => m.id === id)?.nombre ?? `Misión ${id}`;
+  }
+
+  function nombreEquipo(id: number): string {
+    if (equipoGuardado?.id === id) return equipoGuardado.nombre;
+    return equiposUsuario.find((e) => e.id === id)?.nombre ?? `Equipo ${id}`;
+  }
 
   const {
     control,
@@ -157,8 +184,15 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
       });
       setAsignacionCreada(creada);
       if (tokenActivo) {
-        const lista = await listarAsignaciones(tokenActivo);
+        const [lista, listaEquipos] = await Promise.all([
+          listarAsignaciones(tokenActivo),
+          listarEquipos(tokenActivo),
+        ]);
         setAsignacionesActualizadas(lista);
+        const validados = interpretarListaEquipos(listaEquipos);
+        if (validados.ok) {
+          setEquiposUsuario(validados.equipos);
+        }
       }
     } catch (err) {
       const errorHttp = err as ErrorHttp;
@@ -178,7 +212,7 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
   return (
     <aside className={`panel-equipo ${ui.panelElevado}`} aria-label="Tu equipo">
       <p className="kicker">
-        Misión {misionId} · {ids.length} de 4 héroes
+        {misionNombre ?? `Misión ${misionId}`} · {ids.length} de 4 héroes
       </p>
 
       <section aria-label="Resumen del equipo">
@@ -372,8 +406,7 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
       {equipoGuardado && (
         <div className={ui.estado} role="status">
           <p>
-            Equipo guardado: <strong>{equipoGuardado.nombre}</strong> (ID #
-            {equipoGuardado.id})
+            Equipo guardado: <strong>{equipoGuardado.nombre}</strong>
           </p>
           <p className={ui.textoSuave}>
             Coste: {equipoGuardado.coste} créditos · Potencia:{" "}
@@ -407,8 +440,9 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
       {asignacionCreada && (
         <div className={ui.estado} role="status">
           <p>
-            Asignación #{asignacionCreada.id} creada (equipo #
-            {asignacionCreada.equipoId} → misión #{asignacionCreada.misionId}).
+            Equipo <strong>{nombreEquipo(asignacionCreada.equipoId)}</strong>{" "}
+            asignado a <strong>{nombreMision(asignacionCreada.misionId)}</strong>
+            .
           </p>
         </div>
       )}
@@ -419,8 +453,7 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
           <ul className={ui.lista}>
             {asignacionesActualizadas.map((item) => (
               <li key={item.id} className={ui.textoSuave}>
-                Asignación #{item.id} · Equipo #{item.equipoId} → Misión #
-                {item.misionId}
+                {nombreEquipo(item.equipoId)} → {nombreMision(item.misionId)}
               </li>
             ))}
           </ul>

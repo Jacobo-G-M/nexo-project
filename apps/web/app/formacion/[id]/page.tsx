@@ -7,6 +7,7 @@ import { BriefingMision } from "../../../components/BriefingMision";
 import {
   cargarCatalogoServidor,
   extraerHeroes,
+  extraerMisiones,
 } from "@/lib/catalogoServidor";
 import { consultarMision, type MisionGraphQL } from "@/lib/consultas";
 import { API_NEXO } from "@/lib/config";
@@ -27,6 +28,7 @@ export default async function Formacion({ params }: Props) {
 
   const payload = await cargarCatalogoServidor(API_NEXO);
   const heroes = extraerHeroes(payload);
+  const misiones = extraerMisiones(payload);
 
   let mision: MisionGraphQL | null = null;
   let errorMision: string | null = null;
@@ -37,13 +39,16 @@ export default async function Formacion({ params }: Props) {
       err instanceof Error ? err.message : "No se pudo consultar la misión";
   }
 
+  const misionNombre =
+    mision?.nombre ?? misiones.find((item) => item.id === misionId)?.nombre;
+
   return (
     <main className="pagina tema-formacion">
       <Link className={ui.enlaceAcento} href="/">
         ← Volver a la campaña
       </Link>
       <p className={`kicker ${ui.bloque}`}>Cuartel de operaciones</p>
-      <h1>Formación · misión {id}</h1>
+      <h1>Formación · {misionNombre ?? `misión ${id}`}</h1>
       <BriefingMision
         misionId={misionId}
         misionInicial={mision}
@@ -55,7 +60,12 @@ export default async function Formacion({ params }: Props) {
             <FiltrosCatalogo heroes={heroes} />
           </Suspense>
         </section>
-        <PanelEquipo misionId={misionId} heroes={heroes} />
+        <PanelEquipo
+          misionId={misionId}
+          misionNombre={misionNombre}
+          misiones={misiones}
+          heroes={heroes}
+        />
       </div>
     </main>
   );

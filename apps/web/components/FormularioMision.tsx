@@ -257,8 +257,7 @@ export function FormularioMision() {
 
       {misionCreada && (
         <p className={ui.estado} role="status">
-          Misión publicada: <strong>{misionCreada.nombre}</strong> (ID #
-          {misionCreada.id}).
+          Misión publicada: <strong>{misionCreada.nombre}</strong>.
         </p>
       )}
     </section>

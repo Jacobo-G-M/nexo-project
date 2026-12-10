@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
+import type { Heroe } from "../../../packages/dominio/tipos";
 import { normalizarIds } from "../../../packages/dominio/normalizarIds";
+import type { MisionCatalogo } from "@/lib/catalogoServidor";
 import { useEquipo } from "../context/equipo";
 import { useSesion } from "../context/sesion";
 import {
@@ -51,9 +53,14 @@ function parsearIntegrantes(texto: string): number[] | null {
   return numeros;
 }
 
+type Props = {
+  heroes?: Heroe[];
+  misiones?: MisionCatalogo[];
+};
+
 // Gestión CRUD completa de equipos y asignaciones contra la API REST v2.
 // Después de cada escritura (POST, PUT, PATCH, DELETE) vuelve a consultar la API.
-export function GestorEquipos() {
+export function GestorEquipos({ heroes = [], misiones = [] }: Props) {
   const { sesion, limpiarSesion } = useSesion();
   const { despachar } = useEquipo();
   const tokenActivo = sesion?.token ?? "";
@@ -78,13 +85,36 @@ export function GestorEquipos() {
     null
   );
   const [nuevoEquipoId, setNuevoEquipoId] = useState("");
-  const [nuevaMisionId, setNuevaMisionId] = useState("1");
+  const [nuevaMisionId, setNuevaMisionId] = useState(
+    misiones[0] ? String(misiones[0].id) : "1"
+  );
 
   const [editandoAsignacionId, setEditandoAsignacionId] = useState<
     number | null
   >(null);
   const [equipoIdEditado, setEquipoIdEditado] = useState("");
   const [misionIdEditada, setMisionIdEditada] = useState("");
+
+  function nombreHeroe(id: number): string {
+    return heroes.find((heroe) => heroe.id === id)?.nombre ?? `Héroe ${id}`;
+  }
+
+  function nombresIntegrantes(ids: number[]): string {
+    return ids.map(nombreHeroe).join(", ");
+  }
+
+  function nombreEquipo(id: number): string {
+    return equipos.find((equipo) => equipo.id === id)?.nombre ?? `Equipo ${id}`;
+  }
+
+  function nombreMision(id: number): string {
+    return (
+      misiones.find((mision) => mision.id === id)?.nombre ?? `Misión ${id}`
+    );
+  }
+
+  const equipoSeleccionadoNuevo =
+    nuevoEquipoId || (equipos[0] ? String(equipos[0].id) : "");
 
   const claveActual = tokenActivo ? `${tokenActivo}#${recarga}` : null;
   const cargandoLista = Boolean(claveActual && claveResuelta !== claveActual);
@@ -195,7 +225,7 @@ export function GestorEquipos() {
       }
       setEquipoDetalle(interpretado.equipo);
       setEstadoOperacion(
-        `Detalle consultado para equipo #${interpretado.equipo.id}.`
+        `Detalle consultado para «${interpretado.equipo.nombre}».`
       );
     } catch (err) {
       registrarErrorOperacion(err, "No se pudo consultar el equipo");
@@ -234,9 +264,7 @@ export function GestorEquipos() {
       await recargarAhora(tokenActivo);
       setEditandoEquipoId(null);
       if (equipoDetalle?.id === id) setEquipoDetalle(actualizado);
-      setEstadoOperacion(
-        `Equipo #${actualizado.id} actualizado (${actualizado.nombre}).`
-      );
+      setEstadoOperacion(`Equipo «${actualizado.nombre}» actualizado.`);
     } catch (err) {
       registrarErrorOperacion(err, "No se pudo actualizar el equipo");
     } finally {
@@ -266,9 +294,7 @@ export function GestorEquipos() {
       await recargarAhora(tokenActivo);
       setEditandoEquipoId(null);
       if (equipoDetalle?.id === id) setEquipoDetalle(reemplazado);
-      setEstadoOperacion(
-        `Equipo #${reemplazado.id} reemplazado (${reemplazado.nombre}).`
-      );
+      setEstadoOperacion(`Equipo «${reemplazado.nombre}» reemplazado.`);
     } catch (err) {
       registrarErrorOperacion(err, "No se pudo reemplazar el equipo");
     } finally {
@@ -278,6 +304,7 @@ export function GestorEquipos() {
 
   async function borrarEquipo(id: number) {
     if (!tokenActivo) return;
+    const nombreBorrado = nombreEquipo(id);
     setOcupado(true);
     setErrorOperacion(null);
     setEstadoOperacion(null);
@@ -286,7 +313,7 @@ export function GestorEquipos() {
       await recargarAhora(tokenActivo);
       if (equipoDetalle?.id === id) setEquipoDetalle(null);
       if (editandoEquipoId === id) setEditandoEquipoId(null);
-      setEstadoOperacion(`Equipo #${id} eliminado.`);
+      setEstadoOperacion(`Equipo «${nombreBorrado}» eliminado.`);
     } catch (err) {
       registrarErrorOperacion(err, "No se pudo eliminar el equipo");
     } finally {
@@ -297,7 +324,7 @@ export function GestorEquipos() {
   async function crearNuevaAsignacion(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     if (!tokenActivo) return;
-    const equipoId = Number(nuevoEquipoId);
+    const equipoId = Number(equipoSeleccionadoNuevo);
     const misionId = Number(nuevaMisionId);
     if (
       !Number.isInteger(equipoId) ||
@@ -305,7 +332,7 @@ export function GestorEquipos() {
       !Number.isInteger(misionId) ||
       misionId <= 0
     ) {
-      setErrorOperacion("Indica un ID de equipo y de misión válidos.");
+      setErrorOperacion("Selecciona un equipo y una misión válidos.");
       return;
     }
 
@@ -319,7 +346,7 @@ export function GestorEquipos() {
       });
       await recargarAhora(tokenActivo);
       setEstadoOperacion(
-        `Asignación #${creada.id} creada (equipo #${creada.equipoId} → misión #${creada.misionId}).`
+        `Asignación creada: ${nombreEquipo(creada.equipoId)} → ${nombreMision(creada.misionId)}.`
       );
     } catch (err) {
       registrarErrorOperacion(err, "No se pudo crear la asignación");
@@ -336,7 +363,9 @@ export function GestorEquipos() {
     try {
       const detalle = await obtenerAsignacion(tokenActivo, id);
       setAsignacionDetalle(detalle);
-      setEstadoOperacion(`Detalle consultado para asignación #${detalle.id}.`);
+      setEstadoOperacion(
+        `Detalle consultado: ${nombreEquipo(detalle.equipoId)} → ${nombreMision(detalle.misionId)}.`
+      );
     } catch (err) {
       registrarErrorOperacion(err, "No se pudo consultar la asignación");
     } finally {
@@ -356,7 +385,7 @@ export function GestorEquipos() {
     if (!tokenActivo) return;
     const misionId = Number(misionIdEditada);
     if (!Number.isInteger(misionId) || misionId <= 0) {
-      setErrorOperacion("Indica un ID de misión válido.");
+      setErrorOperacion("Selecciona una misión válida.");
       return;
     }
 
@@ -371,7 +400,7 @@ export function GestorEquipos() {
       setEditandoAsignacionId(null);
       if (asignacionDetalle?.id === id) setAsignacionDetalle(actualizada);
       setEstadoOperacion(
-        `Asignación #${actualizada.id} actualizada (misión #${actualizada.misionId}).`
+        `Asignación actualizada: ${nombreEquipo(actualizada.equipoId)} → ${nombreMision(actualizada.misionId)}.`
       );
     } catch (err) {
       registrarErrorOperacion(err, "No se pudo actualizar la asignación");
@@ -390,9 +419,7 @@ export function GestorEquipos() {
       !Number.isInteger(misionId) ||
       misionId <= 0
     ) {
-      setErrorOperacion(
-        "Indica IDs de equipo y misión válidos para la asignación."
-      );
+      setErrorOperacion("Selecciona un equipo y una misión válidos.");
       return;
     }
 
@@ -408,7 +435,7 @@ export function GestorEquipos() {
       setEditandoAsignacionId(null);
       if (asignacionDetalle?.id === id) setAsignacionDetalle(reemplazada);
       setEstadoOperacion(
-        `Asignación #${reemplazada.id} reemplazada (equipo #${reemplazada.equipoId} → misión #${reemplazada.misionId}).`
+        `Asignación reemplazada: ${nombreEquipo(reemplazada.equipoId)} → ${nombreMision(reemplazada.misionId)}.`
       );
     } catch (err) {
       registrarErrorOperacion(err, "No se pudo reemplazar la asignación");
@@ -427,7 +454,7 @@ export function GestorEquipos() {
       await recargarAhora(tokenActivo);
       if (asignacionDetalle?.id === id) setAsignacionDetalle(null);
       if (editandoAsignacionId === id) setEditandoAsignacionId(null);
-      setEstadoOperacion(`Asignación #${id} eliminada.`);
+      setEstadoOperacion("Asignación eliminada.");
     } catch (err) {
       registrarErrorOperacion(err, "No se pudo eliminar la asignación");
     } finally {
@@ -514,9 +541,9 @@ export function GestorEquipos() {
               <li key={equipo.id} className="superficie">
                 <strong>{equipo.nombre}</strong>
                 <p className={ui.textoSuave}>
-                  ID #{equipo.id} · Integrantes: [
-                  {equipo.integrantes.join(", ")}] · Coste: {equipo.coste} ·
-                  Potencia: {equipo.potencia} · Roles: {equipo.roles.join(", ")}
+                  Integrantes: {nombresIntegrantes(equipo.integrantes)} · Coste:{" "}
+                  {equipo.coste} créditos · Potencia: {equipo.potencia} · Roles:{" "}
+                  {equipo.roles.join(", ")}
                 </p>
                 <div className={ui.fila}>
                   <button
@@ -631,13 +658,13 @@ export function GestorEquipos() {
             className={`${ui.panelElevado} ${ui.bloque}`}
             aria-label="Detalle del equipo consultado"
           >
-            <h3>Detalle consultado · Equipo #{equipoDetalle.id}</h3>
-            <p>Nombre: {equipoDetalle.nombre}</p>
+            <h3>Detalle del equipo · {equipoDetalle.nombre}</h3>
             <p className={ui.textoSuave}>
-              Integrantes: {equipoDetalle.integrantes.join(", ")}
+              Integrantes: {nombresIntegrantes(equipoDetalle.integrantes)}
             </p>
             <p className={ui.textoSuave}>
-              Coste: {equipoDetalle.coste} · Potencia: {equipoDetalle.potencia}
+              Coste: {equipoDetalle.coste} créditos · Potencia:{" "}
+              {equipoDetalle.potencia}
             </p>
             <p className={ui.textoSuave}>
               Roles: {equipoDetalle.roles.join(", ")}
@@ -660,34 +687,68 @@ export function GestorEquipos() {
         >
           <div className={ui.campo}>
             <label className={ui.etiqueta} htmlFor="nueva-asignacion-equipo">
-              ID del equipo
+              Equipo
             </label>
-            <input
-              id="nueva-asignacion-equipo"
-              className={ui.input}
-              type="number"
-              min={1}
-              value={nuevoEquipoId}
-              onChange={(e) => setNuevoEquipoId(e.target.value)}
-              placeholder={equipos[0] ? String(equipos[0].id) : "Ej. 1"}
-              required
-            />
+            {equipos.length > 0 ? (
+              <select
+                id="nueva-asignacion-equipo"
+                className={ui.input}
+                value={equipoSeleccionadoNuevo}
+                onChange={(e) => setNuevoEquipoId(e.target.value)}
+              >
+                {equipos.map((equipo) => (
+                  <option key={equipo.id} value={equipo.id}>
+                    {equipo.nombre}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                id="nueva-asignacion-equipo"
+                className={ui.input}
+                type="number"
+                min={1}
+                value={nuevoEquipoId}
+                onChange={(e) => setNuevoEquipoId(e.target.value)}
+                placeholder="Crea primero un equipo"
+                required
+              />
+            )}
           </div>
           <div className={ui.campo}>
             <label className={ui.etiqueta} htmlFor="nueva-asignacion-mision">
-              ID de la misión
+              Misión
             </label>
-            <input
-              id="nueva-asignacion-mision"
-              className={ui.input}
-              type="number"
-              min={1}
-              value={nuevaMisionId}
-              onChange={(e) => setNuevaMisionId(e.target.value)}
-              required
-            />
+            {misiones.length > 0 ? (
+              <select
+                id="nueva-asignacion-mision"
+                className={ui.input}
+                value={nuevaMisionId}
+                onChange={(e) => setNuevaMisionId(e.target.value)}
+              >
+                {misiones.map((mision) => (
+                  <option key={mision.id} value={mision.id}>
+                    {mision.nombre}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                id="nueva-asignacion-mision"
+                className={ui.input}
+                type="number"
+                min={1}
+                value={nuevaMisionId}
+                onChange={(e) => setNuevaMisionId(e.target.value)}
+                required
+              />
+            )}
           </div>
-          <button type="submit" className="boton-primario" disabled={ocupado}>
+          <button
+            type="submit"
+            className="boton-primario"
+            disabled={ocupado || equipos.length === 0}
+          >
             Crear asignación
           </button>
         </form>
@@ -699,8 +760,8 @@ export function GestorEquipos() {
             {asignaciones.map((asignacion) => (
               <li key={asignacion.id} className="superficie">
                 <p>
-                  Asignación #{asignacion.id} · Equipo #{asignacion.equipoId} →
-                  Misión #{asignacion.misionId}
+                  <strong>{nombreEquipo(asignacion.equipoId)}</strong> →{" "}
+                  {nombreMision(asignacion.misionId)}
                 </p>
                 <div className={ui.fila}>
                   <button
@@ -736,32 +797,62 @@ export function GestorEquipos() {
                         className={ui.etiqueta}
                         htmlFor={`asig-equipo-${asignacion.id}`}
                       >
-                        ID del equipo
+                        Equipo
                       </label>
-                      <input
-                        id={`asig-equipo-${asignacion.id}`}
-                        className={ui.input}
-                        type="number"
-                        min={1}
-                        value={equipoIdEditado}
-                        onChange={(e) => setEquipoIdEditado(e.target.value)}
-                      />
+                      {equipos.length > 0 ? (
+                        <select
+                          id={`asig-equipo-${asignacion.id}`}
+                          className={ui.input}
+                          value={equipoIdEditado}
+                          onChange={(e) => setEquipoIdEditado(e.target.value)}
+                        >
+                          {equipos.map((equipo) => (
+                            <option key={equipo.id} value={equipo.id}>
+                              {equipo.nombre}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          id={`asig-equipo-${asignacion.id}`}
+                          className={ui.input}
+                          type="number"
+                          min={1}
+                          value={equipoIdEditado}
+                          onChange={(e) => setEquipoIdEditado(e.target.value)}
+                        />
+                      )}
                     </div>
                     <div className={ui.campo}>
                       <label
                         className={ui.etiqueta}
                         htmlFor={`asig-mision-${asignacion.id}`}
                       >
-                        ID de la misión
+                        Misión
                       </label>
-                      <input
-                        id={`asig-mision-${asignacion.id}`}
-                        className={ui.input}
-                        type="number"
-                        min={1}
-                        value={misionIdEditada}
-                        onChange={(e) => setMisionIdEditada(e.target.value)}
-                      />
+                      {misiones.length > 0 ? (
+                        <select
+                          id={`asig-mision-${asignacion.id}`}
+                          className={ui.input}
+                          value={misionIdEditada}
+                          onChange={(e) => setMisionIdEditada(e.target.value)}
+                        >
+                          {misiones.map((mision) => (
+                            <option key={mision.id} value={mision.id}>
+                              {mision.nombre}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          id={`asig-mision-${asignacion.id}`}
+                          className={ui.input}
+                          type="number"
+                          min={1}
+                          value={misionIdEditada}
+                          onChange={(e) => setMisionIdEditada(e.target.value)}
+                        />
+                      )}
                     </div>
                     <div className={ui.fila}>
                       <button
@@ -801,11 +892,10 @@ export function GestorEquipos() {
             className={`${ui.panelElevado} ${ui.bloque}`}
             aria-label="Detalle de la asignación consultada"
           >
-            <h3>Detalle consultado · Asignación #{asignacionDetalle.id}</h3>
+            <h3>Detalle de la asignación</h3>
             <p className={ui.textoSuave}>
-              Equipo #{asignacionDetalle.equipoId} · Misión #
-              {asignacionDetalle.misionId} · Usuario #
-              {asignacionDetalle.usuarioId}
+              Equipo: <strong>{nombreEquipo(asignacionDetalle.equipoId)}</strong>{" "}
+              · Misión: <strong>{nombreMision(asignacionDetalle.misionId)}</strong>
             </p>
           </article>
         )}
