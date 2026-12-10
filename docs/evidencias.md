@@ -330,10 +330,25 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 
 ## Módulo 5 · Autenticación y autorización
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** implementar en `apps/web/lib/autenticacion.ts` los tipos `Credenciales`, `Usuario` y `Sesion`, y los cuatro métodos `registrarUsuario(datos)` (`POST /auth/registro`), `iniciarSesion(datos)` (`POST /auth/login`), `obtenerUsuarioActual(token)` (`GET /auth/me` con `Authorization: Bearer`) y `cerrarSesion(token)` (`POST /auth/logout` con `204` sin `response.json()`); conectarlos a registro, login, `SesionContext` en memoria (sin `localStorage` ni cookies) y botón `Salir`, manejando carga, errores HTTP (`400`, `401`, `403`, `409`), limpieza de sesión en `401`, reintento en fallo de red al salir, protección frente a respuestas tardías tras cerrar sesión y verificación de permisos por rol.
+
+**Dónde:**
+- `apps/web/lib/autenticacion.ts`, líneas 1-123 → tipos `Credenciales`, `Usuario`, `Sesion`; type guards `esUsuario` y `esSesion` (rechazan `Error("Respuesta inválida")` sin `status` ante JSON corrupto); helper `pedirAuth` (reutiliza `leerErrorApi`, propaga `status` numérico y evita `respuesta.json()` en `204`), y `registrarUsuario`, `iniciarSesion`, `obtenerUsuarioActual` y `cerrarSesion`.
+- `apps/web/context/sesion.tsx`, líneas 1-137 → `SesionProveedor` mantiene el token exclusivamente en memoria React, expone `guardarSesion`, `limpiarSesion`, `verificarSesion` (con `versionRef` para ignorar respuestas tardías de `/auth/me` tras cerrar sesión y limpiar en `401`) y `salir` (llama `cerrarSesion`, limpia en `204` y `401`, y ante fallo de red conserva el error en `errorSalida` para permitir reintento).
+- `apps/web/app/ingresar/page.tsx`, líneas 1-17 y `apps/web/components/FormularioAcceso.tsx`, líneas 1-232 → formulario dual `Iniciar sesión` / `Crear cuenta` con etiquetas `Alias` y `Clave`, botón `Ingresar` (`Ingresando…` bloqueando doble envío) / `Registrarse`, redirección a `/` al entrar, errores en `role="alert"` y controles de verificación (`/auth/me`) y cierre cuando ya existe sesión.
+- `apps/web/components/Cabecera.tsx`, líneas 1-83 → muestra `sesion.usuario.usuario` y rol, enlaza a `/coordinacion` solo cuando `rol === "coordinador"`, activa el botón `Salir` (limpia sesión y escuadrón y redirige a `/ingresar`) y muestra `errorSalida` con botón `Reintentar` ante fallo de red.
+- `apps/web/lib/misiones.ts`, líneas 1-53; `apps/web/components/FormularioMision.tsx`, líneas 1-165 y `apps/web/app/coordinacion/page.tsx`, líneas 1-18 → conecta `POST /misiones` con `Authorization: Bearer` para evidenciar la autorización por rol en servidor (`403` para operador que acceda por URL, `201` para coordinador, `401` limpiando sesión).
+- `apps/web/components/GestorEquipos.tsx`, líneas 45-120 y `apps/web/components/PanelEquipo.tsx`, líneas 20-195 → limpian la sesión del contexto automáticamente cuando una operación privada recibe `401` y enlazan a `/ingresar` sin sesión.
+- `tests/autenticacion.test.ts`, líneas 1-256 → 11 pruebas unitarias en Vitest cubriendo registro (`201` y `409`), login (`200`, `401` y JSON inválido), `/auth/me` (`200` y `401`), `/auth/logout` (`204` sin `json()` y error de red sin `status`), revocación de token seguida de `401` en `/equipos`, y autorización por rol (`403` operador vs `201` coordinador en `POST /misiones`).
+
+**Cómo se comprueba:**
+- Pruebas del editor del taller en el navegador (`apps/web/lib/autenticacion.ts`) → aprobadas (registro/login con credenciales, `me`/`logout` con `Bearer`, `204` sin JSON y rechazo HTTP/red).
+- `npx vitest run tests/autenticacion.test.ts` → 11 de 11 casos en verde (311 ms).
+- Suite acumulada (`npm test`) → `Test Files 15 passed (15)`, `Tests 97 passed (97)` en 1.24 s.
+- Raíz: `npm run lint` (0 errores/warnings), `npm run format:check` (`All matched files use Prettier code style!`), `npm run typecheck` (exit 0) y `npm run build` (`127 modules transformed`, 171 ms).
+- `apps/web`: `npm run lint` → 0 errores y 0 warnings; `npm run build` → Next.js 16.5.1 (Turbopack) compiló en 605 ms, TypeScript sin errores, generando todas las rutas incluyendo `/ingresar` y `/coordinacion`.
+
+**Decisión propia:** mantuve la sesión estrictamente en memoria dentro de `SesionProveedor` y añadí un contador monotónico `versionRef` para descartar cualquier respuesta tardía de `obtenerUsuarioActual` que llegue después de un cierre o cambio de sesión; al salir (`cerrarSesion`), traté `204` y `401` como sesión terminada limpiando además el escuadrón de `EquipoContext`, mientras que un fallo de red conserva el mensaje en `errorSalida` con botón `Reintentar` sin fingir cierre remoto; además conecté la limpieza automática ante `401` en `GestorEquipos`, `PanelEquipo` y `FormularioMision` (donde `POST /misiones` verifica en servidor el `403` para operadores), conservando las etiquetas `Alias`, `Clave`, `Ingresar` y `Salir` alineadas con `tests/e2e/recorrido.spec.ts`. Commit `eed67a2`.
 
 ## Módulo 5 · Formularios complejos
 
