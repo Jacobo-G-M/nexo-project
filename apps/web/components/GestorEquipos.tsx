@@ -56,9 +56,7 @@ function parsearIntegrantes(texto: string): number[] | null {
 export function GestorEquipos() {
   const { sesion, limpiarSesion } = useSesion();
   const { despachar } = useEquipo();
-  const [tokenEntrada, setTokenEntrada] = useState("");
-  const [tokenTemporal, setTokenTemporal] = useState("");
-  const tokenActivo = sesion?.token ?? tokenTemporal;
+  const tokenActivo = sesion?.token ?? "";
   const [seleccionJson, setSeleccionJson] = useState("");
 
   const [equipos, setEquipos] = useState<Equipo[]>([]);
@@ -115,11 +113,7 @@ export function GestorEquipos() {
         if (errorHttp?.status === 401) {
           setEquipos([]);
           setAsignaciones([]);
-          if (sesion) {
-            limpiarSesion();
-          } else {
-            setTokenTemporal("");
-          }
+          limpiarSesion();
         }
         setErrorLista(
           formatearError(err, "No se pudieron consultar equipos y asignaciones")
@@ -130,18 +124,14 @@ export function GestorEquipos() {
     return () => {
       cancelado = true;
     };
-  }, [claveActual, tokenActivo, sesion, limpiarSesion]);
+  }, [claveActual, tokenActivo, limpiarSesion]);
 
   function registrarErrorOperacion(err: unknown, respaldo: string) {
     const errorHttp = err as ErrorHttp;
     if (errorHttp?.status === 401) {
       setEquipos([]);
       setAsignaciones([]);
-      if (sesion) {
-        limpiarSesion();
-      } else {
-        setTokenTemporal("");
-      }
+      limpiarSesion();
     }
     setErrorOperacion(formatearError(err, respaldo));
   }
@@ -189,16 +179,6 @@ export function GestorEquipos() {
       setErrorOperacion("El texto pegado no es un JSON válido.");
       setEstadoOperacion(null);
     }
-  }
-
-  function aplicarTokenTemporal(evento: FormEvent<HTMLFormElement>) {
-    evento.preventDefault();
-    const limpio = tokenEntrada.trim();
-    if (!limpio) return;
-    setTokenTemporal(limpio);
-    setErrorLista(null);
-    setErrorOperacion(null);
-    setEstadoOperacion(null);
   }
 
   async function verEquipo(id: number) {
@@ -463,32 +443,13 @@ export function GestorEquipos() {
       >
         <p>
           Necesitas iniciar sesión para consultar y administrar tus equipos y
-          asignaciones.{" "}
-          <Link className={ui.enlaceAcento} href="/ingresar">
+          asignaciones.
+        </p>
+        <div>
+          <Link className="boton-primario" href="/ingresar">
             Ir a iniciar sesión
           </Link>
-          .
-        </p>
-
-        <form className={ui.formulario} onSubmit={aplicarTokenTemporal}>
-          <div className={ui.campo}>
-            <label className={ui.etiqueta} htmlFor="token-equipos-temporal">
-              Token Bearer temporal en memoria (opcional antes del paso 19)
-            </label>
-            <input
-              id="token-equipos-temporal"
-              className={ui.input}
-              type="password"
-              value={tokenEntrada}
-              onChange={(e) => setTokenEntrada(e.target.value)}
-              autoComplete="off"
-              placeholder="Pega tu token temporal de prueba"
-            />
-          </div>
-          <button type="submit" className="boton-primario">
-            Cargar con token temporal
-          </button>
-        </form>
+        </div>
       </section>
     );
   }
@@ -504,20 +465,6 @@ export function GestorEquipos() {
         >
           Actualizar listas
         </button>
-        {!sesion && tokenTemporal && (
-          <button
-            type="button"
-            className={ui.botonSecundario}
-            onClick={() => {
-              setTokenTemporal("");
-              setTokenEntrada("");
-              setEquipos([]);
-              setAsignaciones([]);
-            }}
-          >
-            Limpiar token temporal
-          </button>
-        )}
       </div>
 
       {cargandoLista && (
