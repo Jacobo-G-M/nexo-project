@@ -1,25 +1,42 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
+import { useFieldArray, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useSesion } from "../context/sesion";
 import { crearMision, type MisionCreada } from "@/lib/misiones";
 import type { ErrorHttp } from "@/lib/operaciones";
+import { misionSchema, type ValoresMision } from "@/lib/formulario";
 
-// Formulario de publicación de misiones (POST /misiones).
-// El backend valida permisos: un operador que entre por URL directa recibe 403.
+// Formulario de publicación de misiones (POST /misiones) con React Hook Form,
+// zodResolver y lista dinámica de roles requeridos sin duplicados.
 export function FormularioMision() {
   const { sesion, limpiarSesion } = useSesion();
-
-  const [nombre, setNombre] = useState("");
-  const [lugar, setLugar] = useState("");
-  const [presupuesto, setPresupuesto] = useState("100");
-  const [objetivo, setObjetivo] = useState("180");
-  const [rolesTexto, setRolesTexto] = useState("Vanguardia, Soporte");
-
-  const [cargando, setCargando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [misionCreada, setMisionCreada] = useState<MisionCreada | null>(null);
+
+  const {
+    control,
+    register,
+    handleSubmit,
+    setError,
+    clearErrors,
+    formState: { errors, isSubmitting },
+  } = useForm<ValoresMision>({
+    resolver: zodResolver(misionSchema),
+    defaultValues: {
+      nombre: "",
+      lugar: "",
+      presupuesto: 100,
+      objetivo: 180,
+      roles: [{ valor: "Vanguardia" }, { valor: "Soporte" }],
+    },
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: "roles",
+  });
 
   if (!sesion) {
     return (
@@ -30,30 +47,18 @@ export function FormularioMision() {
     );
   }
 
-  async function manejarSubmit(evento: FormEvent<HTMLFormElement>) {
-    evento.preventDefault();
-    if (!sesion || cargando) return;
-
-    const rolesRequeridos = [
-      ...new Set(
-        rolesTexto
-          .split(",")
-          .map((rol) => rol.trim())
-          .filter(Boolean)
-      ),
-    ];
-
-    setCargando(true);
-    setError(null);
+  async function onSubmit(valores: ValoresMision) {
+    if (!sesion) return;
+    clearErrors("root.servidor");
     setMisionCreada(null);
 
     try {
       const creada = await crearMision(sesion.token, {
-        nombre: nombre.trim(),
-        lugar: lugar.trim(),
-        presupuesto: Number(presupuesto),
-        objetivo: Number(objetivo),
-        rolesRequeridos,
+        nombre: valores.nombre,
+        lugar: valores.lugar,
+        presupuesto: valores.presupuesto,
+        objetivo: valores.objetivo,
+        rolesRequeridos: valores.roles.map((r) => r.valor),
       });
       setMisionCreada(creada);
     } catch (err) {
@@ -66,13 +71,13 @@ export function FormularioMision() {
         typeof errorHttp.status === "number"
           ? `Error ${errorHttp.status}: `
           : "";
-      setError(
-        `${prefijo}${errorHttp instanceof Error ? errorHttp.message : "No se pudo publicar la misión"}`
-      );
-    } finally {
-      setCargando(false);
+      setError("root.servidor", {
+        message: `${prefijo}${errorHttp instanceof Error ? errorHttp.message : "No se pudo publicar la misión"}`,
+      });
     }
   }
+
+  const errorRoles = errors.roles?.message ?? errors.roles?.root?.message;
 
   return (
     <section aria-label="Publicar misión">
@@ -81,16 +86,21 @@ export function FormularioMision() {
         {sesion.usuario.rol}).
       </p>
 
-      <form onSubmit={(e) => void manejarSubmit(e)}>
+      <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate>
         <div>
           <label htmlFor="mision-nombre">Nombre de la misión</label>
           <input
             id="mision-nombre"
             type="text"
-            value={nombre}
-            onChange={(e) => setNombre(e.target.value)}
-            required
+            aria-invalid={Boolean(errors.nombre)}
+            aria-describedby={errors.nombre ? "error-mision-nombre" : undefined}
+            {...register("nombre")}
           />
+          {errors.nombre && (
+            <p id="error-mision-nombre" role="alert">
+              {errors.nombre.message}
+            </p>
+          )}
         </div>
 
         <div>
@@ -98,10 +108,15 @@ export function FormularioMision() {
           <input
             id="mision-lugar"
             type="text"
-            value={lugar}
-            onChange={(e) => setLugar(e.target.value)}
-            required
+            aria-invalid={Boolean(errors.lugar)}
+            aria-describedby={errors.lugar ? "error-mision-lugar" : undefined}
+            {...register("lugar")}
           />
+          {errors.lugar && (
+            <p id="error-mision-lugar" role="alert">
+              {errors.lugar.message}
+            </p>
+          )}
         </div>
 
         <div>
@@ -109,12 +124,17 @@ export function FormularioMision() {
           <input
             id="mision-presupuesto"
             type="number"
-            min={1}
-            max={1000}
-            value={presupuesto}
-            onChange={(e) => setPresupuesto(e.target.value)}
-            required
+            aria-invalid={Boolean(errors.presupuesto)}
+            aria-describedby={
+              errors.presupuesto ? "error-mision-presupuesto" : undefined
+            }
+            {...register("presupuesto", { valueAsNumber: true })}
           />
+          {errors.presupuesto && (
+            <p id="error-mision-presupuesto" role="alert">
+              {errors.presupuesto.message}
+            </p>
+          )}
         </div>
 
         <div>
@@ -122,35 +142,68 @@ export function FormularioMision() {
           <input
             id="mision-objetivo"
             type="number"
-            min={1}
-            max={400}
-            value={objetivo}
-            onChange={(e) => setObjetivo(e.target.value)}
-            required
+            aria-invalid={Boolean(errors.objetivo)}
+            aria-describedby={
+              errors.objetivo ? "error-mision-objetivo" : undefined
+            }
+            {...register("objetivo", { valueAsNumber: true })}
           />
+          {errors.objetivo && (
+            <p id="error-mision-objetivo" role="alert">
+              {errors.objetivo.message}
+            </p>
+          )}
         </div>
 
-        <div>
-          <label htmlFor="mision-roles">
-            Roles requeridos (separados por coma)
-          </label>
-          <input
-            id="mision-roles"
-            type="text"
-            value={rolesTexto}
-            onChange={(e) => setRolesTexto(e.target.value)}
-            required
-          />
-        </div>
+        <fieldset aria-describedby={errorRoles ? "error-mision-roles" : undefined}>
+          <legend>Roles requeridos (sin repetir)</legend>
+          {fields.map((field, indice) => {
+            const errorFila = errors.roles?.[indice]?.valor?.message;
+            const inputId = `mision-rol-${indice}`;
+            const errorId = `error-mision-rol-${indice}`;
+            return (
+              <div key={field.id}>
+                <label htmlFor={inputId}>Rol {indice + 1}</label>{" "}
+                <input
+                  id={inputId}
+                  type="text"
+                  aria-invalid={Boolean(errorFila)}
+                  aria-describedby={errorFila ? errorId : undefined}
+                  {...register(`roles.${indice}.valor`)}
+                />{" "}
+                <button
+                  type="button"
+                  onClick={() => remove(indice)}
+                  disabled={fields.length <= 1}
+                >
+                  Quitar
+                </button>
+                {errorFila && (
+                  <p id={errorId} role="alert">
+                    {errorFila}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+          <button type="button" onClick={() => append({ valor: "" })}>
+            Añadir rol
+          </button>
+          {errorRoles && (
+            <p id="error-mision-roles" role="alert">
+              {errorRoles}
+            </p>
+          )}
+        </fieldset>
 
-        <button type="submit" disabled={cargando}>
-          {cargando ? "Publicando…" : "Publicar misión"}
+        <button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? "Publicando…" : "Publicar misión"}
         </button>
       </form>
 
-      {error && (
+      {errors.root?.servidor && (
         <div role="alert">
-          <p>{error}</p>
+          <p>{errors.root.servidor.message}</p>
         </div>
       )}
 

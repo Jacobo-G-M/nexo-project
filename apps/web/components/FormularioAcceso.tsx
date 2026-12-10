@@ -1,12 +1,15 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
   iniciarSesion,
   registrarUsuario,
   type ErrorHttp,
 } from "@/lib/autenticacion";
+import { accesoSchema, type ValoresAcceso } from "@/lib/formulario";
 import { useSesion } from "../context/sesion";
 import { useEquipo } from "../context/equipo";
 
@@ -19,8 +22,8 @@ function formatearError(err: unknown, respaldo: string): string {
   return `${prefijo}${errorHttp instanceof Error ? errorHttp.message : respaldo}`;
 }
 
-// Formulario de inicio de sesión y registro. Guarda la sesión solo en memoria
-// mediante SesionContext y muestra carga, errores HTTP (400/401/409) y de red.
+// Formulario de inicio de sesión y registro con React Hook Form + zodResolver.
+// Muestra errores accesibles junto a cada campo y errores HTTP/red del servidor.
 export function FormularioAcceso() {
   const router = useRouter();
   const {
@@ -35,50 +38,47 @@ export function FormularioAcceso() {
   const { despachar } = useEquipo();
 
   const [modo, setModo] = useState<Modo>("login");
-  const [alias, setAlias] = useState("");
-  const [clave, setClave] = useState("");
-  const [cargando, setCargando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [estadoMe, setEstadoMe] = useState<string | null>(null);
+  const [errorMe, setErrorMe] = useState<string | null>(null);
 
-  async function manejarSubmit(evento: FormEvent<HTMLFormElement>) {
-    evento.preventDefault();
-    if (cargando) return;
+  const {
+    register,
+    handleSubmit,
+    setError,
+    clearErrors,
+    resetField,
+    formState: { errors, isSubmitting },
+  } = useForm<ValoresAcceso>({
+    resolver: zodResolver(accesoSchema),
+    defaultValues: { usuario: "", clave: "" },
+  });
 
-    const usuario = alias.trim();
-    if (!usuario || !clave) {
-      setError("Completa tu alias y tu clave.");
-      return;
-    }
-
-    setCargando(true);
-    setError(null);
+  async function onSubmit(valores: ValoresAcceso) {
+    clearErrors("root.servidor");
 
     try {
       const nuevaSesion =
         modo === "login"
-          ? await iniciarSesion({ usuario, clave })
-          : await registrarUsuario({ usuario, clave });
+          ? await iniciarSesion(valores)
+          : await registrarUsuario(valores);
 
       guardarSesion(nuevaSesion);
-      setClave("");
+      resetField("clave");
       router.push("/");
     } catch (err) {
-      setError(
-        formatearError(
+      setError("root.servidor", {
+        message: formatearError(
           err,
           modo === "login"
             ? "No se pudo iniciar sesión"
             : "No se pudo registrar la cuenta"
-        )
-      );
-    } finally {
-      setCargando(false);
+        ),
+      });
     }
   }
 
   async function manejarVerificar() {
-    setError(null);
+    setErrorMe(null);
     setEstadoMe(null);
     try {
       const usuario = await verificarSesion();
@@ -88,12 +88,12 @@ export function FormularioAcceso() {
         );
       }
     } catch (err) {
-      setError(formatearError(err, "La sesión no es válida"));
+      setErrorMe(formatearError(err, "La sesión no es válida"));
     }
   }
 
   async function manejarSalir() {
-    setError(null);
+    setErrorMe(null);
     setEstadoMe(null);
     const cerrada = await salir();
     if (cerrada) {
@@ -126,9 +126,9 @@ export function FormularioAcceso() {
         </div>
 
         {estadoMe && <p role="status">{estadoMe}</p>}
-        {error && (
+        {errorMe && (
           <div role="alert">
-            <p>{error}</p>
+            <p>{errorMe}</p>
           </div>
         )}
         {errorSalida && (
@@ -154,10 +154,10 @@ export function FormularioAcceso() {
           type="button"
           onClick={() => {
             setModo("login");
-            setError(null);
+            clearErrors("root.servidor");
           }}
           aria-pressed={modo === "login"}
-          disabled={cargando}
+          disabled={isSubmitting}
         >
           Iniciar sesión
         </button>{" "}
@@ -165,48 +165,56 @@ export function FormularioAcceso() {
           type="button"
           onClick={() => {
             setModo("registro");
-            setError(null);
+            clearErrors("root.servidor");
           }}
           aria-pressed={modo === "registro"}
-          disabled={cargando}
+          disabled={isSubmitting}
         >
           Crear cuenta
         </button>
       </div>
 
-      <form onSubmit={(e) => void manejarSubmit(e)}>
+      <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate>
         <div>
           <label htmlFor="acceso-alias">Alias</label>
           <input
             id="acceso-alias"
-            name="usuario"
             type="text"
-            value={alias}
-            onChange={(e) => setAlias(e.target.value)}
             autoComplete="username"
             placeholder="Ej. mi_alias_nexo"
-            required
+            aria-invalid={Boolean(errors.usuario)}
+            aria-describedby={errors.usuario ? "error-acceso-alias" : undefined}
+            {...register("usuario")}
           />
+          {errors.usuario && (
+            <p id="error-acceso-alias" role="alert">
+              {errors.usuario.message}
+            </p>
+          )}
         </div>
 
         <div>
           <label htmlFor="acceso-clave">Clave</label>
           <input
             id="acceso-clave"
-            name="clave"
             type="password"
-            value={clave}
-            onChange={(e) => setClave(e.target.value)}
             autoComplete={
               modo === "registro" ? "new-password" : "current-password"
             }
             placeholder="Usa una clave exclusiva para NEXO"
-            required
+            aria-invalid={Boolean(errors.clave)}
+            aria-describedby={errors.clave ? "error-acceso-clave" : undefined}
+            {...register("clave")}
           />
+          {errors.clave && (
+            <p id="error-acceso-clave" role="alert">
+              {errors.clave.message}
+            </p>
+          )}
         </div>
 
-        <button type="submit" disabled={cargando}>
-          {cargando
+        <button type="submit" disabled={isSubmitting}>
+          {isSubmitting
             ? modo === "login"
               ? "Ingresando…"
               : "Registrando…"
@@ -216,15 +224,15 @@ export function FormularioAcceso() {
         </button>
       </form>
 
-      {cargando && (
+      {isSubmitting && (
         <p role="status">
           {modo === "login" ? "Ingresando…" : "Registrando cuenta…"}
         </p>
       )}
 
-      {error && (
+      {errors.root?.servidor && (
         <div role="alert">
-          <p>{error}</p>
+          <p>{errors.root.servidor.message}</p>
         </div>
       )}
     </section>
