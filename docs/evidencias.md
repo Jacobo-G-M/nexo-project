@@ -434,10 +434,23 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 
 ## Módulo 6 · WebAssembly
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** escribir en `wasm/potencia.wat` un módulo WAT que exporte `media` recibiendo tres parámetros `f64` y devolviendo `(fuerza + inteligencia + velocidad) / 3` como `f64` sin redondear (`local.get`, `f64.add`, `f64.const`, `f64.div`); compilarlo con `wat2wasm` a `labs/vite/public/potencia.wasm`, cargarlo con `WebAssembly.instantiateStreaming` y usarlo al calcular la potencia del equipo redondeando después de sumar las medias, con fallback JavaScript comprobado ante carga fallida.
+
+**Dónde:**
+- `wasm/potencia.wat`, líneas 1-11 → módulo WAT que exporta `(func (export "media") (param $fuerza f64) (param $inteligencia f64) (param $velocidad f64) (result f64) ...)` calculando `(fuerza + inteligencia + velocidad) / 3` sin redondear.
+- `labs/vite/public/potencia.wasm` (57 bytes) → binario WebAssembly compilado desde `wasm/potencia.wat` mediante `npx wat2wasm wasm/potencia.wat -o labs/vite/public/potencia.wasm` (con `wabt` instalado en `devDependencies` de `package.json`).
+- `labs/vite/src/potenciaWasm.ts`, líneas 1-79 → `cargarMotorPotencia(url)` intenta `WebAssembly.instantiateStreaming(fetch(url))`, cae a `arrayBuffer()` + `WebAssembly.instantiate` si el servidor no soporta streaming, y ante fallo HTTP, de red o export ausente devuelve `{ media: mediaFallbackJS, origen: "js" }`; `calcularPotenciaEquipo(equipo, media)` suma las medias exactas y aplica `Math.round` al final.
+- `labs/vite/src/App.tsx`, líneas 1-278 → `VistaFormacion` carga `/potencia.wasm` en `useEffect` (con cancelación segura), muestra si el motor activo es `WebAssembly (potencia.wasm)` o `Fallback JavaScript`, y calcula la potencia del escuadrón con `calcularPotenciaEquipo`.
+- `tests/potenciaWasm.test.ts`, líneas 1-101 → 4 pruebas en Vitest contra el binario real `labs/vite/public/potencia.wasm`: export `media(60, 61, 61) ≈ 60.666666666666664` y `media(0, 0, 0) === 0`, carga vía `WebAssembly.instantiateStreaming`, caída al fallback JS ante HTTP `404` y fallo de red, y redondeo tras sumar las medias (`3 × 182/3 = 182`, evitando `183`).
+
+**Cómo se comprueba:**
+- Pruebas del editor del taller en el navegador (`wasm/potencia.wat`) → aprobadas (el WAT compila y exporta `media`, media de enteros/cero/decimales y sin redondeo prematuro).
+- `npx wat2wasm wasm/potencia.wat -o labs/vite/public/potencia.wasm` → exit 0, generando el binario de 57 bytes (copiado también a `dist/potencia.wasm` en `npm run build`).
+- `npx vitest run tests/potenciaWasm.test.ts` → 4 de 4 casos en verde (282 ms).
+- Suite acumulada (`npm test`) → `Test Files 20 passed (20)`, `Tests 156 passed (156)` en 2.04 s.
+- Raíz: `npm run lint` (0 errores/warnings), `npm run format:check` (`All matched files use Prettier code style!`), `npm run typecheck` (exit 0) y `npm run build` (`128 modules transformed`, 157 ms).
+
+**Decisión propia:** mantuve la función `media` en `f64` sin redondear en `potencia.wat` y delegué `Math.round` a `calcularPotenciaEquipo` después de acumular todas las medias del escuadrón para evitar sesgos de redondeo por integrante (por ejemplo, 3 héroes de `(60, 61, 61)` suman `182` exacto y no `183`); además estructuré `cargarMotorPotencia` con degradación progresiva en tres niveles (`instantiateStreaming` → `instantiate(arrayBuffer)` si falla el MIME de streaming → `mediaFallbackJS` ante 404/red/error de binario), exponiendo `origen: "wasm" | "js"` en `VistaFormacion` para hacer observable qué motor está activo. Commit `b406229`.
 
 ## Módulo 6 · Performance web
 
