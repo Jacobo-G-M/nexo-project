@@ -1,0 +1,35 @@
+/* Escalas de NEXO. Convierte px a rem dividiendo entre 16 (13px = 0.8125rem).
+   Usa rem para texto y espacios, px para radios, ms para duraciones. */
+:root {
+  --texto-xs: 0.6875rem; /* 11px */
+  --texto-sm: 0.8125rem; /* 13px */
+  --texto-base: 1rem; /* 16px */
+  --texto-lg: 1.5rem; /* 24px */
+  --texto-titulo: clamp(1.875rem, 3vw, 2.625rem); /* entre 30px y 42px, 3vw */
+  --texto-display: clamp(3.25rem, 6vw, 5.25rem); /* entre 52px y 84px, 6vw */
+  --altura-linea: 1.6; /* sin unidad */
+  --altura-linea-titulo: 1.1; /* sin unidad */
+  --interletra-titulo: -0.04em; /* em: crece con el texto */
+  --interletra-etiqueta: 0.2em; /* em: crece con el texto */
+  --espacio-1: 0.25rem; /* 4px */
+  --espacio-2: 0.5rem; /* 8px */
+  --espacio-3: 0.75rem; /* 12px */
+  --espacio-4: 1rem; /* 16px */
+  --espacio-5: 1.5rem; /* 24px */
+  --espacio-6: 2rem; /* 32px */
+  --espacio-7: 3rem; /* 48px */
+  --espacio-8: 4rem; /* 64px */
+  --espacio-9: 5rem; /* 80px */
+  --radio-sm: 6px; /* botones pequeños */
+  --radio-md: 8px; /* campos y botones */
+  --radio-lg: 14px; /* tarjetas y paneles */
+  --radio-pildora: 999px; /* chips de rol */
+  --sombra-elevada: 0 12px 28px #0004; /* tarjeta al pasar el puntero */
+  --sombra-dialogo: 0 30px 100px #0008; /* diálogos */
+  --ancho-maximo: 1440px; /* contenedor de página */
+  --margen-pagina: 5%; /* margen lateral */
+  --duracion-rapida: 180ms; /* botones */
+  --duracion-media: 250ms; /* tarjetas */
+  --duracion-lenta: 450ms; /* cambio de vista */
+  --curva-nexo: cubic-bezier(0.22, 1, 0.36, 1); /* curva de salida suave */
+}
