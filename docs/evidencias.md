@@ -477,10 +477,22 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 
 ## Módulo 6 · Desarrollo asistido por IA
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** analizar por qué la propuesta de IA `valor.map(Number).filter(Boolean)` incumple el contrato, implementar `normalizarIds(valor: unknown): number[]` en `packages/dominio/normalizarIds.ts` (devolviendo `[]` si no es array, conservando solo enteros positivos sin convertir strings ni booleanos, eliminando duplicados en orden y sin mutar la entrada), usarla para validar una selección importada sin ocultar errores del formulario, y documentar en `docs/ia.md` el fragmento propuesto, fallos, corrección, pruebas y otros usos de IA en el proyecto.
+
+**Dónde:**
+- `packages/dominio/normalizarIds.ts`, líneas 1-22 → `normalizarIds(valor)` valida `Array.isArray(valor)`, filtra con `typeof elemento === "number" && Number.isInteger(elemento) && elemento > 0`, deduplica en orden con `Set<number>` y construye un arreglo nuevo sin mutar la entrada.
+- `apps/web/components/GestorEquipos.tsx`, líneas 3, 46-54, 155-184, 550-564 y 775-805 (`apps/web/app/equipos/page.tsx`, líneas 1-14) → usa `normalizarIds` al importar una selección externa (botón `Cargar en formación` sobre equipos guardados y sección `Importar selección de héroes` desde JSON), manteniendo intacta la validación explícita de errores en los formularios de guardado.
+- `docs/ia.md`, líneas 1-80 → registra el fragmento defectuoso `valor.map(Number).filter(Boolean)`, los 4 fallos detectados (`TypeError` si no es array, coerción `"2" -> 2` y `true -> 1`, aceptación de `-3`/`1.5`/`Infinity`, y duplicados), la corrección, el criterio de uso, las pruebas y la tabla de otros usos verificados de IA en el taller.
+- `tests/normalizarIds.test.ts`, líneas 1-59 → 10 casos en Vitest (`[2, "2", 0, -3, 1.5, true, 2, 9] -> [2, 9]`, inmutabilidad con `Object.freeze`, 6 entradas no-array, descarte de tipos/límites inválidos, orden sin duplicados y contraste explícito con la propuesta defectuosa).
+
+**Cómo se comprueba:**
+- Pruebas del editor del taller en el navegador (`packages/dominio/normalizarIds.ts`) → aprobadas (no convierte strings ni booleanos, descarta cero/negativos/decimales/`NaN`, elimina duplicados sin mutar).
+- `npx vitest run tests/normalizarIds.test.ts` → 10 de 10 casos en verde (246 ms).
+- Suite acumulada (`npm test`) → `Test Files 22 passed (22)`, `Tests 172 passed (172)` en 1.64 s.
+- Raíz: `npm run lint` (0 errores/warnings), `npm run format:check` (`All matched files use Prettier code style!`), `npm run typecheck` (exit 0) y `npm run build` (`128 modules transformed`, 188 ms).
+- `apps/web`: `npx tsc --noEmit` (exit 0), `npm run lint` (0 errores/warnings) y `npm run build` (Next.js 16.5.1, compilado en 533 ms).
+
+**Decisión propia:** en lugar de usar `normalizarIds` dentro de los formularios de `PanelEquipo` (donde ocultaría silenciosamente errores del usuario en vez de mostrarlos con Zod + React Hook Form), lo integré exclusivamente en el borde de importación de selecciones externas en `/equipos` (`Cargar en formación` e `Importar selección de héroes` desde JSON); además añadí en `tests/normalizarIds.test.ts` una aserción directa comparando el resultado erróneo de `valor.map(Number).filter(Boolean)` (`[2, 2, -3, 1.5, 1, 2, 9]`) contra la salida correcta `[2, 9]`, y documenté en `docs/ia.md` las verificaciones reales aplicadas a cada intervención asistida por IA. Commit `7a1ce1b`.
 
 ## Módulo 6 · CI/CD y DevOps
 
