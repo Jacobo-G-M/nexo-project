@@ -352,10 +352,23 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 
 ## Módulo 5 · Formularios complejos
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** definir `equipoSchema` con Zod (`nombre` recortado de 3 a 60 caracteres; `integrantes` como array de 2 a 4 enteros positivos únicos) y `leerFormulario(form)` en `apps/web/lib/formulario.ts` (leyendo `nombre` y `FormData.getAll("integrantes")`, convirtiendo los IDs a números y devolviendo `equipoSchema.safeParse(datos)`); instalar `react-hook-form`, `zod` y `@hookform/resolvers` en `apps/web`, conectar los esquemas con React Hook Form y `zodResolver`, usar campos dinámicos y errores junto a cada campo, enviar a la API solo cuando `success` sea `true` y mostrar también los errores del servidor.
+
+**Dónde:**
+- `apps/web/package.json`, líneas 11-18 → agrega `react-hook-form`, `zod` y `@hookform/resolvers` (con `apps/web/package-lock.json` actualizado).
+- `apps/web/lib/formulario.ts`, líneas 1-126 → `equipoSchema` (`.trim().min(3).max(60)` y `integrantes` de 2 a 4 enteros positivos únicos vía `.refine`), `leerFormulario(form)` (con `FormData.getAll("integrantes")` y `equipoSchema.safeParse`), `formularioEquipoSchema` + `aFormDataEquipo` (puente entre filas de `useFieldArray` y `integrantes: number[]`), además de `accesoSchema` y `misionSchema`.
+- `apps/web/components/PanelEquipo.tsx`, líneas 1-360 → integra `useForm` + `zodResolver(formularioEquipoSchema)` + `useFieldArray({ control, name: "puestos" })` sincronizado con `EquipoContext` (`Añadir puesto`, selector por fila, `Retirar`, `Vaciar escuadrón`), errores por campo con `aria-invalid`/`aria-describedby`, validación final con `leerFormulario(aFormDataEquipo(valores))` antes de invocar `crearEquipo` solo si `validacion.success` es `true`, y errores de servidor en `errors.root.servidor` con botón `Reintentar`.
+- `apps/web/components/FormularioAcceso.tsx`, líneas 1-240 (`apps/web/app/ingresar/page.tsx`, líneas 1-12) y `apps/web/components/FormularioMision.tsx`, líneas 1-218 (`apps/web/app/coordinacion/page.tsx`, líneas 1-13) → conectan `accesoSchema` y `misionSchema` (con `useFieldArray` para roles requeridos dinámicos sin duplicados) mediante `useForm` + `zodResolver`, mostrando errores accesibles junto a cada campo y errores del servidor.
+- `tests/formulario.test.ts`, líneas 1-145 → 12 pruebas unitarias en Vitest para `equipoSchema`, `leerFormulario`, `aFormDataEquipo`, `accesoSchema` y `misionSchema`.
+
+**Cómo se comprueba:**
+- Pruebas del editor del taller en el navegador (`apps/web/lib/formulario.ts`) → aprobadas (recorte de nombre, conversión de `FormData`, límites, unicidad y resultado discriminado de Zod).
+- `npx vitest run tests/formulario.test.ts` → 12 de 12 casos en verde (614 ms): verifica `FormData` con `" Equipo norte "` + `["2", "9"]` → `{ success: true, data: { nombre: "Equipo norte", integrantes: [2, 9] } }`, límites de longitud (3..60) y cantidad (2..4), IDs repetidos, IDs inválidos (`0`, negativos, decimales, texto, vacío), conversión desde `useFieldArray` y esquemas de acceso y misión.
+- Suite acumulada (`npm test`) → `Test Files 16 passed (16)`, `Tests 109 passed (109)` en 1.31 s.
+- Raíz: `npm run lint` (0 errores/warnings), `npm run format:check` (`All matched files use Prettier code style!`), `npm run typecheck` (exit 0) y `npm run build` (`127 modules transformed`, 182 ms).
+- `apps/web`: `npm run lint` → 0 errores y 0 warnings; `npm run build` → Next.js 16.5.1 (Turbopack) compiló en 985 ms, TypeScript sin errores, generando todas las rutas.
+
+**Decisión propia:** como `useFieldArray` de React Hook Form trabaja con arrays de objetos (`{ heroeId }[]`) pero la API REST espera `integrantes: number[]`, separé `formularioEquipoSchema` (para el formulario con campos dinámicos) y el adaptador `aFormDataEquipo` → `leerFormulario` → `equipoSchema.safeParse`, garantizando que solo se envíe `validacion.data` a `crearEquipo` cuando `validacion.success === true`; además reutilicé el mismo patrón (`useForm` + `zodResolver` + `aria-invalid`/`aria-describedby` + `errors.root.servidor`) en `FormularioAcceso` y `FormularioMision` (con roles dinámicos vía `useFieldArray`) para cerrar los tres formularios pendientes del paso 20 con validación consistente y accesible. Commit `de451fd`.
 
 ## Módulo 5 · APIs type-safe
 
