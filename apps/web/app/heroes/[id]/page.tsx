@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { obtenerHeroe, type ErrorHttp } from "@/lib/catalogo";
+import ui from "../../../components/Interfaz.module.css";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -44,11 +45,13 @@ export default async function ExpedienteHeroe({ params }: Props) {
 
   return (
     <main className="pagina">
-      <Link href="/catalogo">← Volver al catálogo</Link>
-      <article>
+      <Link className={ui.enlaceAcento} href="/catalogo">
+        ← Volver al catálogo
+      </Link>
+      <article className={`superficie ${ui.bloque}`}>
         {heroe.arte && (
           <div
-            className="retrato"
+            className={ui.retratoDetalle}
             role="img"
             aria-label={heroe.nombre}
             style={{
@@ -58,17 +61,19 @@ export default async function ExpedienteHeroe({ params }: Props) {
             }}
           />
         )}
-        <p className="kicker">{heroe.rol}</p>
+        <p className={`kicker ${ui.bloque}`}>{heroe.rol}</p>
         <h1>{heroe.nombre}</h1>
-        <p>{heroe.coste} créditos</p>
+        <p className={ui.textoSuave}>{heroe.coste} créditos</p>
         {heroe.poder && <p>Poder: {heroe.poder}</p>}
-        {heroe.descripcion && <p>{heroe.descripcion}</p>}
+        {heroe.descripcion && (
+          <p className={ui.textoSuave}>{heroe.descripcion}</p>
+        )}
 
-        <section aria-label="Estadísticas del héroe">
+        <section className={ui.bloque} aria-label="Estadísticas del héroe">
           <h2>Estadísticas</h2>
-          <dl>
+          <dl className={ui.estadisticas}>
             {Object.entries(estadisticas).map(([nombre, valor]) => (
-              <div key={nombre}>
+              <div key={nombre} className={ui.estadistica}>
                 <dt>{nombre}</dt>
                 <dd>{valor}</dd>
               </div>

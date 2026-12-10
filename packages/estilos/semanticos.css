@@ -1,0 +1,29 @@
+/* Tokens semánticos: nombran el uso. Los componentes solo usan estos.
+   Cada valor es var(--nexo-...) de primitivos.css; aquí no se escribe ningún color. */
+:root {
+  --color-fondo: var(--nexo-tinta-900);
+  --color-fondo-profundo: var(--nexo-tinta-950);
+  --color-superficie: var(--nexo-pino-800);
+  --color-superficie-elevada: var(--nexo-pino-700);
+  --color-superficie-activa: var(--nexo-pino-600);
+  --color-borde: var(--nexo-pino-500);
+  --color-borde-fuerte: var(--nexo-salvia-400);
+  --color-texto: var(--nexo-niebla-50);
+  --color-texto-suave: var(--nexo-niebla-200);
+  --color-texto-tenue: var(--nexo-niebla-300);
+  --color-acento: var(--nexo-lima-300);
+  --color-acento-hover: var(--nexo-lima-200);
+  --color-sobre-acento: var(--nexo-musgo-950);
+  --color-foco: var(--nexo-lima-100);
+  --color-peligro: var(--nexo-coral-400);
+  --color-texto-peligro: var(--nexo-coral-200);
+  --fuente-texto: var(--nexo-fuente-texto);
+  --fuente-titulo: var(--nexo-fuente-titulo);
+}
+
+/* La vista de formación cambia el acento a dorado sin tocar los componentes. */
+.tema-formacion {
+  --color-acento: var(--nexo-oro-300);
+  --color-acento-hover: var(--nexo-oro-200);
+  --color-foco: var(--nexo-oro-200);
+}

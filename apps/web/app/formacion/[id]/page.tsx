@@ -10,6 +10,7 @@ import {
 } from "@/lib/catalogoServidor";
 import { consultarMision, type MisionGraphQL } from "@/lib/consultas";
 import { API_NEXO } from "@/lib/config";
+import ui from "../../../components/Interfaz.module.css";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -38,8 +39,10 @@ export default async function Formacion({ params }: Props) {
 
   return (
     <main className="pagina tema-formacion">
-      <Link href="/">← Volver a la campaña</Link>
-      <p className="kicker">Cuartel de operaciones</p>
+      <Link className={ui.enlaceAcento} href="/">
+        ← Volver a la campaña
+      </Link>
+      <p className={`kicker ${ui.bloque}`}>Cuartel de operaciones</p>
       <h1>Formación · misión {id}</h1>
       <BriefingMision
         misionId={misionId}

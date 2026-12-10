@@ -1,0 +1,26 @@
+/* Tokens primitivos de NEXO: los valores en bruto.
+   Nadie usa estos nombres en los componentes; solo los tokens semánticos del paso 31. */
+:root {
+  --nexo-tinta-950: #091416; /* fondo más profundo (niebla del cuartel) */
+  --nexo-tinta-900: #0c181a; /* fondo de la página */
+  --nexo-pino-800: #142426; /* campos y tarjetas de misión */
+  --nexo-pino-700: #1a2d2c; /* paneles elevados (equipo, diálogos) */
+  --nexo-pino-600: #203833; /* tarjeta activa */
+  --nexo-pino-500: #304243; /* bordes */
+  --nexo-salvia-400: #6d897a; /* bordes fuertes y botones secundarios */
+  --nexo-niebla-300: #a4b5b3; /* texto tenue */
+  --nexo-niebla-200: #c0d0c6; /* texto secundario */
+  --nexo-niebla-50: #eef1e8; /* texto principal */
+
+  --nexo-lima-300: #c9ee85; /* acento principal */
+  --nexo-lima-200: #def4b7; /* acento al pasar el puntero */
+  --nexo-lima-100: #d3efaa; /* anillo de foco */
+  --nexo-musgo-950: #142320; /* texto sobre el acento */
+  --nexo-oro-300: #dfc48a; /* acento de la vista de formación */
+  --nexo-oro-200: #f3db9f; /* acento de formación al pasar el puntero */
+  --nexo-coral-400: #f19383; /* error y presupuesto excedido */
+  --nexo-coral-200: #ffb5a9; /* texto de error */
+
+  --nexo-fuente-texto: "DM Sans", system-ui, sans-serif;
+  --nexo-fuente-titulo: "Space Grotesk", system-ui, sans-serif;
+}

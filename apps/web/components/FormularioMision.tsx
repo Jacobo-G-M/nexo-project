@@ -8,6 +8,7 @@ import { useSesion } from "../context/sesion";
 import { crearMision, type MisionCreada } from "@/lib/misiones";
 import type { ErrorHttp } from "@/lib/operaciones";
 import { misionSchema, type ValoresMision } from "@/lib/formulario";
+import ui from "./Interfaz.module.css";
 
 // Formulario de publicación de misiones (POST /misiones) con React Hook Form,
 // zodResolver y lista dinámica de roles requeridos sin duplicados.
@@ -40,9 +41,12 @@ export function FormularioMision() {
 
   if (!sesion) {
     return (
-      <p>
+      <p className="superficie">
         Debes iniciar sesión para acceder a coordinación.{" "}
-        <Link href="/ingresar">Ir a ingresar</Link>.
+        <Link className={ui.enlaceAcento} href="/ingresar">
+          Ir a ingresar
+        </Link>
+        .
       </p>
     );
   }
@@ -80,49 +84,65 @@ export function FormularioMision() {
   const errorRoles = errors.roles?.message ?? errors.roles?.root?.message;
 
   return (
-    <section aria-label="Publicar misión">
-      <p>
+    <section
+      className={`superficie ${ui.formulario}`}
+      aria-label="Publicar misión"
+    >
+      <p className={ui.textoSuave}>
         Sesión actual: <strong>{sesion.usuario.usuario}</strong> (rol:{" "}
         {sesion.usuario.rol}).
       </p>
 
-      <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate>
-        <div>
-          <label htmlFor="mision-nombre">Nombre de la misión</label>
+      <form
+        className={ui.formulario}
+        onSubmit={(e) => void handleSubmit(onSubmit)(e)}
+        noValidate
+      >
+        <div className={ui.campo}>
+          <label className={ui.etiqueta} htmlFor="mision-nombre">
+            Nombre de la misión
+          </label>
           <input
             id="mision-nombre"
+            className={ui.input}
             type="text"
             aria-invalid={Boolean(errors.nombre)}
             aria-describedby={errors.nombre ? "error-mision-nombre" : undefined}
             {...register("nombre")}
           />
           {errors.nombre && (
-            <p id="error-mision-nombre" role="alert">
+            <p id="error-mision-nombre" className={ui.errorCampo} role="alert">
               {errors.nombre.message}
             </p>
           )}
         </div>
 
-        <div>
-          <label htmlFor="mision-lugar">Lugar</label>
+        <div className={ui.campo}>
+          <label className={ui.etiqueta} htmlFor="mision-lugar">
+            Lugar
+          </label>
           <input
             id="mision-lugar"
+            className={ui.input}
             type="text"
             aria-invalid={Boolean(errors.lugar)}
             aria-describedby={errors.lugar ? "error-mision-lugar" : undefined}
             {...register("lugar")}
           />
           {errors.lugar && (
-            <p id="error-mision-lugar" role="alert">
+            <p id="error-mision-lugar" className={ui.errorCampo} role="alert">
               {errors.lugar.message}
             </p>
           )}
         </div>
 
-        <div>
-          <label htmlFor="mision-presupuesto">Presupuesto (1 a 1000)</label>
+        <div className={ui.campo}>
+          <label className={ui.etiqueta} htmlFor="mision-presupuesto">
+            Presupuesto (1 a 1000)
+          </label>
           <input
             id="mision-presupuesto"
+            className={ui.input}
             type="number"
             aria-invalid={Boolean(errors.presupuesto)}
             aria-describedby={
@@ -131,16 +151,23 @@ export function FormularioMision() {
             {...register("presupuesto", { valueAsNumber: true })}
           />
           {errors.presupuesto && (
-            <p id="error-mision-presupuesto" role="alert">
+            <p
+              id="error-mision-presupuesto"
+              className={ui.errorCampo}
+              role="alert"
+            >
               {errors.presupuesto.message}
             </p>
           )}
         </div>
 
-        <div>
-          <label htmlFor="mision-objetivo">Objetivo (1 a 400)</label>
+        <div className={ui.campo}>
+          <label className={ui.etiqueta} htmlFor="mision-objetivo">
+            Objetivo (1 a 400)
+          </label>
           <input
             id="mision-objetivo"
+            className={ui.input}
             type="number"
             aria-invalid={Boolean(errors.objetivo)}
             aria-describedby={
@@ -149,66 +176,87 @@ export function FormularioMision() {
             {...register("objetivo", { valueAsNumber: true })}
           />
           {errors.objetivo && (
-            <p id="error-mision-objetivo" role="alert">
+            <p
+              id="error-mision-objetivo"
+              className={ui.errorCampo}
+              role="alert"
+            >
               {errors.objetivo.message}
             </p>
           )}
         </div>
 
-        <fieldset aria-describedby={errorRoles ? "error-mision-roles" : undefined}>
+        <fieldset
+          className={ui.fieldset}
+          aria-describedby={errorRoles ? "error-mision-roles" : undefined}
+        >
           <legend>Roles requeridos (sin repetir)</legend>
           {fields.map((field, indice) => {
             const errorFila = errors.roles?.[indice]?.valor?.message;
             const inputId = `mision-rol-${indice}`;
             const errorId = `error-mision-rol-${indice}`;
             return (
-              <div key={field.id}>
-                <label htmlFor={inputId}>Rol {indice + 1}</label>{" "}
-                <input
-                  id={inputId}
-                  type="text"
-                  aria-invalid={Boolean(errorFila)}
-                  aria-describedby={errorFila ? errorId : undefined}
-                  {...register(`roles.${indice}.valor`)}
-                />{" "}
-                <button
-                  type="button"
-                  onClick={() => remove(indice)}
-                  disabled={fields.length <= 1}
-                >
-                  Quitar
-                </button>
+              <div key={field.id} className={ui.campo}>
+                <label className={ui.etiqueta} htmlFor={inputId}>
+                  Rol {indice + 1}
+                </label>
+                <div className={ui.fila}>
+                  <input
+                    id={inputId}
+                    className={ui.input}
+                    type="text"
+                    aria-invalid={Boolean(errorFila)}
+                    aria-describedby={errorFila ? errorId : undefined}
+                    {...register(`roles.${indice}.valor`)}
+                  />
+                  <button
+                    type="button"
+                    className={ui.botonSecundario}
+                    onClick={() => remove(indice)}
+                    disabled={fields.length <= 1}
+                  >
+                    Quitar
+                  </button>
+                </div>
                 {errorFila && (
-                  <p id={errorId} role="alert">
+                  <p id={errorId} className={ui.errorCampo} role="alert">
                     {errorFila}
                   </p>
                 )}
               </div>
             );
           })}
-          <button type="button" onClick={() => append({ valor: "" })}>
+          <button
+            type="button"
+            className={ui.botonSecundario}
+            onClick={() => append({ valor: "" })}
+          >
             Añadir rol
           </button>
           {errorRoles && (
-            <p id="error-mision-roles" role="alert">
+            <p id="error-mision-roles" className={ui.errorCampo} role="alert">
               {errorRoles}
             </p>
           )}
         </fieldset>
 
-        <button type="submit" disabled={isSubmitting}>
+        <button
+          type="submit"
+          className="boton-primario"
+          disabled={isSubmitting}
+        >
           {isSubmitting ? "Publicando…" : "Publicar misión"}
         </button>
       </form>
 
       {errors.root?.servidor && (
-        <div role="alert">
+        <div className={ui.alerta} role="alert">
           <p>{errors.root.servidor.message}</p>
         </div>
       )}
 
       {misionCreada && (
-        <p role="status">
+        <p className={ui.estado} role="status">
           Misión publicada: <strong>{misionCreada.nombre}</strong> (ID #
           {misionCreada.id}).
         </p>

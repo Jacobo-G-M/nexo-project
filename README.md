@@ -13,6 +13,39 @@ npm run dev
 
 Abre la URL que indica Vite. Debes ver 18 héroes o un error con reintento. Guarda package-lock.json y usa npm ci en las siguientes instalaciones.
 
+## Ejecución y verificación desde cero
+
+Desde la raíz del repositorio (con Node 22.12+):
+
+```sh
+# 1. Instalar dependencias de raíz y subproyectos de forma reproducible
+npm ci
+npm ci --prefix apps/web
+npm ci --prefix labs/signals
+
+# 2. Calidad, pruebas (180+ casos) y build del laboratorio Vite
+npm run lint
+npm run format:check
+npm run typecheck
+npm test -- --run
+npm run build
+
+# 3. Verificación y arranque de la app Next.js (apps/web)
+npm --prefix apps/web run lint
+npm --prefix apps/web run build
+npm --prefix apps/web run dev
+
+# 4. Verificación del laboratorio Signals (labs/signals)
+npm --prefix labs/signals run lint
+npm --prefix labs/signals run build
+
+# 5. Auditoría de evidencias (pasos 1 a 29) y comprobación de publicación
+node scripts/auditarEntrega.ts
+node scripts/verificar.ts https://<tu-app>.vercel.app
+```
+
+Para `apps/web`, crea `apps/web/.env.local` con `NEXT_PUBLIC_NEXO_API=https://frontend-ucaldas-yanethm.fly.dev/api/nexo/v2` (nunca subas `.env.local` al repositorio).
+
 ## Cada paso
 
 1. Completa el archivo en la guía.

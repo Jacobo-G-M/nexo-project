@@ -18,6 +18,7 @@ import {
   leerFormulario,
   type ValoresFormularioEquipo,
 } from "@/lib/formulario";
+import ui from "./Interfaz.module.css";
 
 function describirFallo(err: unknown, respaldo: string): string {
   const errorHttp = err as ErrorHttp;
@@ -175,7 +176,7 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
   const errorPuestos = errors.puestos?.message ?? errors.puestos?.root?.message;
 
   return (
-    <aside className="panel-equipo" aria-label="Tu equipo">
+    <aside className={`panel-equipo ${ui.panelElevado}`} aria-label="Tu equipo">
       <p className="kicker">
         Misión {misionId} · {ids.length} de 4 héroes
       </p>
@@ -184,17 +185,24 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
         <h2>Resumen</h2>
         <p>Coste total: {resumen.coste} créditos</p>
         <p>Potencia: {resumen.potencia}</p>
-        <p>
+        <p className={ui.textoSuave}>
           Roles:{" "}
           {resumen.roles.length > 0 ? resumen.roles.join(", ") : "Ninguno"}
         </p>
       </section>
 
-      <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate>
-        <div>
-          <label htmlFor="nombre-equipo">Nombre del equipo</label>
+      <form
+        className={ui.formulario}
+        onSubmit={(e) => void handleSubmit(onSubmit)(e)}
+        noValidate
+      >
+        <div className={ui.campo}>
+          <label className={ui.etiqueta} htmlFor="nombre-equipo">
+            Nombre del equipo
+          </label>
           <input
             id="nombre-equipo"
+            className={ui.input}
             type="text"
             placeholder="Ej. Escuadrón Nexo"
             aria-invalid={Boolean(errors.nombre)}
@@ -202,19 +210,24 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
             {...register("nombre")}
           />
           {errors.nombre && (
-            <p id="error-nombre-equipo" role="alert">
+            <p id="error-nombre-equipo" className={ui.errorCampo} role="alert">
               {errors.nombre.message}
             </p>
           )}
         </div>
 
-        <fieldset aria-describedby={errorPuestos ? "error-puestos-equipo" : undefined}>
+        <fieldset
+          className={ui.fieldset}
+          aria-describedby={errorPuestos ? "error-puestos-equipo" : undefined}
+        >
           <legend>Puestos del escuadrón (2 a 4 héroes)</legend>
 
           {fields.length === 0 ? (
-            <p>Recluta héroes en el catálogo o añade un puesto dinámico.</p>
+            <p className={ui.textoSuave}>
+              Recluta héroes en el catálogo o añade un puesto dinámico.
+            </p>
           ) : (
-            <ol>
+            <ol className={ui.lista}>
               {fields.map((field, indice) => {
                 const heroeActual = heroes.find((h) => h.id === field.heroeId);
                 const errorFila = errors.puestos?.[indice]?.heroeId?.message;
@@ -222,52 +235,63 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
                 const errorFilaId = `error-puesto-${indice}`;
 
                 return (
-                  <li key={field.id}>
-                    <label htmlFor={campoId}>Puesto {indice + 1}</label>{" "}
-                    {heroes.length > 0 ? (
-                      <select
-                        id={campoId}
-                        aria-invalid={Boolean(errorFila)}
-                        aria-describedby={errorFila ? errorFilaId : undefined}
-                        {...register(`puestos.${indice}.heroeId`, {
-                          valueAsNumber: true,
-                          onChange: (e) =>
-                            cambiarHeroeEnPuesto(
-                              field.heroeId,
-                              Number(e.target.value)
-                            ),
-                        })}
+                  <li key={field.id} className={ui.campo}>
+                    <label className={ui.etiqueta} htmlFor={campoId}>
+                      Puesto {indice + 1}
+                    </label>
+                    <div className={ui.fila}>
+                      {heroes.length > 0 ? (
+                        <select
+                          id={campoId}
+                          className={ui.input}
+                          aria-invalid={Boolean(errorFila)}
+                          aria-describedby={errorFila ? errorFilaId : undefined}
+                          {...register(`puestos.${indice}.heroeId`, {
+                            valueAsNumber: true,
+                            onChange: (e) =>
+                              cambiarHeroeEnPuesto(
+                                field.heroeId,
+                                Number(e.target.value)
+                              ),
+                          })}
+                        >
+                          {heroes.map((heroe) => (
+                            <option key={heroe.id} value={heroe.id}>
+                              {heroe.nombre} ({heroe.rol} · {heroe.coste} cr.)
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          id={campoId}
+                          className={ui.input}
+                          type="number"
+                          aria-invalid={Boolean(errorFila)}
+                          aria-describedby={errorFila ? errorFilaId : undefined}
+                          {...register(`puestos.${indice}.heroeId`, {
+                            valueAsNumber: true,
+                          })}
+                        />
+                      )}
+                      <button
+                        type="button"
+                        className={ui.botonSecundario}
+                        onClick={() => retirarPuesto(indice, field.heroeId)}
                       >
-                        {heroes.map((heroe) => (
-                          <option key={heroe.id} value={heroe.id}>
-                            {heroe.nombre} ({heroe.rol} · {heroe.coste} cr.)
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <input
-                        id={campoId}
-                        type="number"
-                        aria-invalid={Boolean(errorFila)}
-                        aria-describedby={errorFila ? errorFilaId : undefined}
-                        {...register(`puestos.${indice}.heroeId`, {
-                          valueAsNumber: true,
-                        })}
-                      />
-                    )}{" "}
+                        Retirar
+                      </button>
+                    </div>
                     {heroeActual && (
-                      <span>
-                        ({heroeActual.rol} · {heroeActual.coste} créditos)
+                      <span className={ui.textoSuave}>
+                        {heroeActual.rol} · {heroeActual.coste} créditos
                       </span>
-                    )}{" "}
-                    <button
-                      type="button"
-                      onClick={() => retirarPuesto(indice, field.heroeId)}
-                    >
-                      Retirar
-                    </button>
+                    )}
                     {errorFila && (
-                      <p id={errorFilaId} role="alert">
+                      <p
+                        id={errorFilaId}
+                        className={ui.errorCampo}
+                        role="alert"
+                      >
                         {errorFila}
                       </p>
                     )}
@@ -277,16 +301,18 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
             </ol>
           )}
 
-          <div>
+          <div className={ui.fila}>
             <button
               type="button"
+              className={ui.botonSecundario}
               onClick={anadirPuestoDinamico}
               disabled={fields.length >= 4 || heroes.length <= ids.length}
             >
               Añadir puesto
-            </button>{" "}
+            </button>
             <button
               type="button"
+              className={ui.botonSecundario}
               onClick={() => despachar({ tipo: "vaciar" })}
               disabled={ids.length === 0}
             >
@@ -295,31 +321,46 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
           </div>
 
           {errorPuestos && (
-            <p id="error-puestos-equipo" role="alert">
+            <p
+              id="error-puestos-equipo"
+              className={ui.errorCampo}
+              role="alert"
+            >
               {errorPuestos}
             </p>
           )}
         </fieldset>
 
         {!sesion && (
-          <p>
-            <Link href="/ingresar">Inicia sesión</Link> para guardar equipos en
-            tu cuenta.
+          <p className={ui.textoSuave}>
+            <Link className={ui.enlaceAcento} href="/ingresar">
+              Inicia sesión
+            </Link>{" "}
+            para guardar equipos en tu cuenta.
           </p>
         )}
 
-        <button type="submit" disabled={isSubmitting}>
+        <button
+          type="submit"
+          className="boton-primario"
+          disabled={isSubmitting}
+        >
           {isSubmitting ? "Guardando…" : "Guardar equipo"}
         </button>
       </form>
 
-      {isSubmitting && <p role="status">Guardando equipo en la API…</p>}
+      {isSubmitting && (
+        <p className={ui.textoSuave} role="status">
+          Guardando equipo en la API…
+        </p>
+      )}
 
       {errors.root?.servidor && (
-        <div role="alert">
+        <div className={ui.alerta} role="alert">
           <p>{errors.root.servidor.message}</p>
           <button
             type="button"
+            className={ui.botonSecundario}
             onClick={() => void handleSubmit(onSubmit)()}
             disabled={isSubmitting}
           >
@@ -329,17 +370,18 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
       )}
 
       {equipoGuardado && (
-        <div role="status">
+        <div className={ui.estado} role="status">
           <p>
             Equipo guardado: <strong>{equipoGuardado.nombre}</strong> (ID #
             {equipoGuardado.id})
           </p>
-          <p>
+          <p className={ui.textoSuave}>
             Coste: {equipoGuardado.coste} créditos · Potencia:{" "}
             {equipoGuardado.potencia}
           </p>
           <button
             type="button"
+            className="boton-primario"
             onClick={() => void asignarEquipoAMision()}
             disabled={asignando}
           >
@@ -349,10 +391,11 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
       )}
 
       {errorAsignacion && (
-        <div role="alert">
+        <div className={ui.alerta} role="alert">
           <p>Error GraphQL: {errorAsignacion}</p>
           <button
             type="button"
+            className={ui.botonSecundario}
             onClick={() => void asignarEquipoAMision()}
             disabled={asignando}
           >
@@ -362,7 +405,7 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
       )}
 
       {asignacionCreada && (
-        <div role="status">
+        <div className={ui.estado} role="status">
           <p>
             Asignación #{asignacionCreada.id} creada por GraphQL (equipo #
             {asignacionCreada.equipoId} → misión #{asignacionCreada.misionId}).
@@ -373,9 +416,9 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
       {asignacionesActualizadas && (
         <section aria-label="Asignaciones actualizadas">
           <h3>Tus asignaciones ({asignacionesActualizadas.length})</h3>
-          <ul>
+          <ul className={ui.lista}>
             {asignacionesActualizadas.map((item) => (
-              <li key={item.id}>
+              <li key={item.id} className={ui.textoSuave}>
                 Asignación #{item.id} · Equipo #{item.equipoId} → Misión #
                 {item.misionId}
               </li>

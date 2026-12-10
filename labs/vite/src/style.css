@@ -1,78 +1,72 @@
-* {
-  box-sizing: border-box;
-}
-body {
-  margin: 0;
-  background: #0c181a;
-  color: #eef5ec;
-  font: 16px/1.6 system-ui;
-}
 main {
-  max-width: 1100px;
-  margin: auto;
-  padding: 40px 24px;
+  max-width: var(--ancho-maximo);
+  margin: 0 auto;
+  padding: var(--espacio-7) var(--margen-pagina);
 }
+
 header {
-  padding: 40px 0 60px;
-  border-bottom: 1px solid #415755;
+  padding: var(--espacio-6) 0 var(--espacio-7);
+  border-bottom: 1px solid var(--color-borde);
 }
-header > p:first-child {
-  color: #c9ee85;
-  letter-spacing: 0.15em;
-  font-size: 12px;
-}
+
 h1 {
-  font-size: clamp(48px, 10vw, 90px);
-  line-height: 1;
-  margin: 24px 0;
+  margin: var(--espacio-5) 0;
 }
+
 h2 {
-  margin-top: 40px;
+  margin-top: var(--espacio-6);
 }
+
 .catalogo {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--espacio-5);
 }
+
 article {
-  background: #172c2e;
-  border-radius: 12px;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-lg);
   overflow: hidden;
-  transition: transform 0.2s;
+  transition:
+    transform var(--duracion-media) var(--curva-nexo),
+    box-shadow var(--duracion-media) var(--curva-nexo);
 }
+
 article:hover {
   transform: translateY(-4px);
+  box-shadow: var(--sombra-elevada);
 }
+
 .retrato {
   aspect-ratio: 1;
   background-repeat: no-repeat;
 }
+
 .ficha {
-  padding: 20px;
+  padding: var(--espacio-5);
 }
+
 h3 {
-  font-size: 25px;
-  margin: 8px 0;
+  font-size: var(--texto-lg);
+  margin: var(--espacio-2) 0;
 }
+
 small {
-  color: #c9ee85;
+  color: var(--color-acento);
 }
+
 button {
-  padding: 12px 20px;
-  background: #c9ee85;
+  padding: var(--espacio-3) var(--espacio-5);
+  background: var(--color-acento);
+  color: var(--color-sobre-acento);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radio-sm);
   font: inherit;
   cursor: pointer;
 }
-button:focus-visible {
-  outline: 3px solid white;
-  outline-offset: 4px;
-}
+
 @media (prefers-reduced-motion: reduce) {
-  article {
-    transition: none;
-  }
   article:hover {
     transform: none;
   }

@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import { consultarMision, type MisionGraphQL } from "@/lib/consultas";
+import ui from "./Interfaz.module.css";
 
 type Props = {
   misionId: number;
@@ -54,14 +55,19 @@ export function BriefingMision({
   }
 
   return (
-    <section aria-label="Detalle de la misión">
-      {cargando && <p role="status">Consultando briefing por GraphQL…</p>}
+    <section className={ui.bloque} aria-label="Detalle de la misión">
+      {cargando && (
+        <p className={ui.textoSuave} role="status">
+          Consultando briefing por GraphQL…
+        </p>
+      )}
 
       {error && (
-        <div role="alert">
+        <div className={ui.alerta} role="alert">
           <p>Error GraphQL: {error}</p>
           <button
             type="button"
+            className={ui.botonSecundario}
             onClick={() => void recargarBriefing()}
             disabled={cargando}
           >
@@ -71,29 +77,44 @@ export function BriefingMision({
       )}
 
       {!error && !mision && !cargando && (
-        <p role="status">No se encontró información para la misión {misionId}.</p>
+        <p className={ui.textoSuave} role="status">
+          No se encontró información para la misión {misionId}.
+        </p>
       )}
 
       {mision && (
-        <div>
+        <div className="superficie">
           <h2>{mision.nombre}</h2>
-          <p>Lugar: {mision.lugar.nombre}</p>
-          {typeof mision.presupuesto === "number" && (
-            <p>Presupuesto máximo: {mision.presupuesto} créditos</p>
-          )}
-          {typeof mision.objetivo === "number" && (
-            <p>Potencia objetivo: {mision.objetivo}</p>
-          )}
+          <p className={ui.textoSuave}>Lugar: {mision.lugar.nombre}</p>
+          <div className={ui.fila}>
+            {typeof mision.presupuesto === "number" && (
+              <p>Presupuesto máximo: {mision.presupuesto} créditos</p>
+            )}
+            {typeof mision.objetivo === "number" && (
+              <p>Potencia objetivo: {mision.objetivo}</p>
+            )}
+          </div>
           {mision.rolesRequeridos && mision.rolesRequeridos.length > 0 && (
-            <p>Roles requeridos: {mision.rolesRequeridos.join(", ")}</p>
+            <div className={ui.chips} aria-label="Roles requeridos">
+              {mision.rolesRequeridos.map((rol) => (
+                <span key={rol} className={ui.chip}>
+                  {rol}
+                </span>
+              ))}
+            </div>
           )}
 
-          <div>
-            <button type="button" onClick={abrirBriefing}>
-              Ver briefing completo ({mision.heroes.length} héroes compatibles)
-            </button>{" "}
+          <div className={`${ui.fila} ${ui.bloque}`}>
             <button
               type="button"
+              className="boton-primario"
+              onClick={abrirBriefing}
+            >
+              Ver briefing completo ({mision.heroes.length} héroes compatibles)
+            </button>
+            <button
+              type="button"
+              className={ui.botonSecundario}
               onClick={() => void recargarBriefing()}
               disabled={cargando}
             >
@@ -103,11 +124,12 @@ export function BriefingMision({
 
           <dialog
             ref={dialogoRef}
+            className={ui.dialogo}
             aria-labelledby={tituloDialogoId}
             onClose={manejarCierre}
           >
             <h1 id={tituloDialogoId}>Briefing · {mision.nombre}</h1>
-            <p>Lugar: {mision.lugar.nombre}</p>
+            <p className={ui.textoSuave}>Lugar: {mision.lugar.nombre}</p>
             {typeof mision.presupuesto === "number" && (
               <p>Presupuesto: {mision.presupuesto} créditos</p>
             )}
@@ -115,14 +137,22 @@ export function BriefingMision({
               <p>Objetivo: {mision.objetivo} de potencia</p>
             )}
             {mision.rolesRequeridos && mision.rolesRequeridos.length > 0 && (
-              <p>Roles requeridos: {mision.rolesRequeridos.join(", ")}</p>
+              <div className={ui.chips} aria-label="Roles requeridos">
+                {mision.rolesRequeridos.map((rol) => (
+                  <span key={rol} className={ui.chip}>
+                    {rol}
+                  </span>
+                ))}
+              </div>
             )}
 
             <h2>Héroes compatibles</h2>
             {mision.heroes.length === 0 ? (
-              <p>Sin héroes sugeridos para esta misión.</p>
+              <p className={ui.textoSuave}>
+                Sin héroes sugeridos para esta misión.
+              </p>
             ) : (
-              <ul>
+              <ul className={ui.lista}>
                 {mision.heroes.map((heroe) => (
                   <li key={heroe.id}>
                     {heroe.nombre} — {heroe.rol}
@@ -131,8 +161,13 @@ export function BriefingMision({
               </ul>
             )}
 
-            <form method="dialog">
-              <button type="submit" value="cerrar" autoFocus>
+            <form className={ui.bloque} method="dialog">
+              <button
+                type="submit"
+                className="boton-primario"
+                value="cerrar"
+                autoFocus
+              >
                 Cerrar briefing
               </button>
             </form>
