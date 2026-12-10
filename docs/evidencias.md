@@ -533,7 +533,20 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 
 ## Módulo 6 · Profesionalización frontend
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** implementar `revisarEntrega(evidencias)` en `packages/dominio/revisarEntrega.ts` verificando los pasos 1 al 29 (cada paso completo solo si aparece exactamente una vez con `ruta`, `simbolo` y `prueba` no vacíos tras recortar espacios; ignorando números fuera de 1–29, marcando duplicados como pendientes y devolviendo `faltantes` ordenados con `lista: true` solo si no falta ninguno); completar `docs/evidencias.md` con las 29 rutas, símbolos y pruebas reales, auditar huecos con `revisarEntrega`, mejorar `README.md` para ejecutarlo desde cero y dejar lista la defensa de 5 minutos.
+
+**Dónde:**
+- `packages/dominio/revisarEntrega.ts`, líneas 1-53 → tipo `Evidencia`, helper `tieneTexto` y función `revisarEntrega(evidencias)` que agrupa por `Map<number, Evidencia[]>` en rango `1..29`, detecta ausentes, duplicados y campos vacíos/espacios, y retorna `{ lista, faltantes }` ordenado ascendentemente.
+- `scripts/auditarEntrega.ts`, líneas 1-232 → reúne el índice `EVIDENCIAS_ENTREGA` con las 29 rutas, símbolos y comandos reales del proyecto y ejecuta `auditarEntregaEnDisco()` combinando `revisarEntrega(EVIDENCIAS_ENTREGA)`, verificación real en disco con `fs.access` de los 29 archivos y revisión de que las 29 secciones de `docs/evidencias.md` no tengan plantillas vacías.
+- `README.md`, líneas 16-47 → mejora práctica derivada de revisar la ejecución desde cero: añade la sección `## Ejecución y verificación desde cero` con los comandos reproducibles (`npm ci` en raíz, `apps/web` y `labs/signals`, calidad, pruebas, auditoría de entrega y verificación de publicación).
+- `tests/revisarEntrega.test.ts`, líneas 1-87 → 6 suites en Vitest: 29 evidencias completas (`lista: true`), paso ausente (`[19]`), campos vacíos/espacios (`[3, 10, 25]`), duplicados (`[7]`), números fuera de 1–29 y orden ascendente (`[4, 22]`), y validación integrada de las 29 rutas reales de `EVIDENCIAS_ENTREGA` existiendo en disco.
+
+**Cómo se comprueba:**
+- Pruebas del editor del taller en el navegador (`packages/dominio/revisarEntrega.ts`) → aprobadas (detecta pasos ausentes y campos vacíos, marca duplicados, ordena faltantes y 29 completas producen `lista: true`).
+- `npx vitest run tests/revisarEntrega.test.ts` → 6 de 6 casos en verde (259 ms).
+- `node scripts/auditarEntrega.ts` → antes de completar esta sección detectó `plantillasSinLlenar: 1` (`exit 1`); tras completarla devuelve `{ "lista": true, "faltantes": [], "rutasInexistentes": [], "seccionesEvidenciasMd": 29, "plantillasSinLlenar": 0, "entregaCompleta": true }` (`exit 0`).
+- Suite acumulada (`npm test`) → `Test Files 25 passed (25)`, `Tests 186 passed (186)` en 1.70 s.
+- Raíz: `npm run lint` (0 errores/warnings), `npm run format:check` (`All matched files use Prettier code style!`), `npm run typecheck` (exit 0) y `npm run build` (`128 modules transformed`, 157 ms).
+- *Guion para la defensa de 5 minutos:* (1) arquitectura y evolución de `packages/dominio` compartido entre Vite y Next.js App Router; (2) frontera Server/Client + servicios HTTP/REST/Auth/GraphQL con sesión solo en memoria y validación en runtime sin `as`; (3) calidad automatizada (186 pruebas en Vitest, ESLint, Prettier, CI en GitHub Actions y caché deduplicada + WebAssembly + Signals); (4) cierre y verificación reproducible (`auditarEntrega.ts`, `verificar.ts`, Vercel y E2E).
+
+**Decisión propia:** complementé la validación estructural de `revisarEntrega` (que por diseño solo inspecciona el índice en memoria) con `scripts/auditarEntrega.ts` para comprobar además con `fs.access` que las 29 rutas existen realmente en disco y que `docs/evidencias.md` tiene cero plantillas sin rellenar; como mejora de documentación para ejecución desde cero, incorporé en `README.md` la secuencia exacta de instalación con `npm ci` para los tres paquetes (`raíz`, `apps/web`, `labs/signals`) y la configuración de `apps/web/.env.local`. Commit `ee260ab`.
