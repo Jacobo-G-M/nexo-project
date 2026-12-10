@@ -10,6 +10,7 @@ import { useEquipo } from "../context/equipo";
 import { useSesion } from "../context/sesion";
 import { crearEquipo, type Equipo, type ErrorHttp } from "@/lib/equipos";
 import { crearAsignacion, type Asignacion } from "@/lib/asignaciones";
+import { interpretarEquipo } from "@/lib/respuestaEquipo";
 import {
   aFormDataEquipo,
   formularioEquipoSchema,
@@ -17,6 +18,17 @@ import {
   type ValoresFormularioEquipo,
 } from "@/lib/formulario";
 import { Pendiente } from "./Pendiente";
+
+function describirFallo(err: unknown, respaldo: string): string {
+  const errorHttp = err as ErrorHttp;
+  if (typeof errorHttp?.status === "number") {
+    return `Error HTTP ${errorHttp.status}: ${errorHttp.message}`;
+  }
+  if (err instanceof Error && err.message === "Respuesta inválida") {
+    return "Error de formato: Respuesta inválida";
+  }
+  return `Error de red: ${err instanceof Error ? err.message : respaldo}`;
+}
 
 type Props = {
   misionId: number;
@@ -108,19 +120,22 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
 
     const tokenActivo = sesion?.token ?? "";
     try {
-      const creado = await crearEquipo(tokenActivo, validacion.data);
-      setEquipoGuardado(creado);
+      const respuesta: unknown = await crearEquipo(tokenActivo, validacion.data);
+      const interpretado = interpretarEquipo(respuesta);
+      if (!interpretado.ok) {
+        setError("root.servidor", {
+          message: `Error de formato: ${interpretado.error}`,
+        });
+        return;
+      }
+      setEquipoGuardado(interpretado.equipo);
     } catch (err) {
       const errorHttp = err as ErrorHttp;
       if (errorHttp.status === 401 && sesion) {
         limpiarSesion();
       }
-      const prefijo =
-        typeof errorHttp.status === "number"
-          ? `Error ${errorHttp.status}: `
-          : "";
       setError("root.servidor", {
-        message: `${prefijo}${errorHttp instanceof Error ? errorHttp.message : "No se pudo guardar el equipo"}`,
+        message: describirFallo(err, "No se pudo guardar el equipo"),
       });
     }
   }
@@ -351,9 +366,9 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
         </p>
       )}
 
-      <Pendiente pasos={[21, 22]} titulo="Validación de respuesta y GraphQL">
-        En pasos siguientes: validar la respuesta con interpretarEquipo (paso
-        21) y asignar por GraphQL con asignarEquipo (paso 22).
+      <Pendiente pasos={[22]} titulo="Asignación por GraphQL">
+        En el paso 22: consultar el briefing de la misión y asignar el equipo
+        mediante GraphQL con asignarEquipo.
       </Pendiente>
     </aside>
   );

@@ -1,18 +1,15 @@
 import { API_NEXO } from "./config";
+import {
+  interpretarEquipo,
+  interpretarListaEquipos,
+  type Equipo,
+} from "./respuestaEquipo";
+
+export type { Equipo };
 
 export type EntradaEquipo = {
   nombre: string;
   integrantes: number[];
-};
-
-export type Equipo = {
-  id: number;
-  usuarioId: number;
-  nombre: string;
-  integrantes: number[];
-  coste: number;
-  potencia: number;
-  roles: string[];
 };
 
 export type EntradaAsignacion = {
@@ -141,22 +138,42 @@ async function pedirRecurso<T>(
   return datos as T;
 }
 
+function exigirEquipoValido(datos: unknown): Equipo {
+  const resultado = interpretarEquipo(datos);
+  if (!resultado.ok) {
+    throw new Error(resultado.error);
+  }
+  return resultado.equipo;
+}
+
 export async function listarEquipos(token: string): Promise<Equipo[]> {
-  return pedirLista<Equipo>("/equipos", token);
+  const datos = await pedirLista<unknown>("/equipos", token);
+  const resultado = interpretarListaEquipos(datos);
+  if (!resultado.ok) {
+    throw new Error(resultado.error);
+  }
+  return resultado.equipos;
 }
 
 export async function obtenerEquipo(
   token: string,
   id: number
 ): Promise<Equipo> {
-  return pedirRecurso<Equipo>(`/equipos/${id}`, token, "GET");
+  const datos = await pedirRecurso<unknown>(`/equipos/${id}`, token, "GET");
+  return exigirEquipoValido(datos);
 }
 
 export async function crearEquipo(
   token: string,
   datos: EntradaEquipo
 ): Promise<Equipo> {
-  return pedirRecurso<Equipo>("/equipos", token, "POST", datos);
+  const respuesta = await pedirRecurso<unknown>(
+    "/equipos",
+    token,
+    "POST",
+    datos
+  );
+  return exigirEquipoValido(respuesta);
 }
 
 export async function reemplazarEquipo(
@@ -164,7 +181,13 @@ export async function reemplazarEquipo(
   id: number,
   datos: EntradaEquipo
 ): Promise<Equipo> {
-  return pedirRecurso<Equipo>(`/equipos/${id}`, token, "PUT", datos);
+  const respuesta = await pedirRecurso<unknown>(
+    `/equipos/${id}`,
+    token,
+    "PUT",
+    datos
+  );
+  return exigirEquipoValido(respuesta);
 }
 
 export async function actualizarEquipo(
@@ -172,7 +195,13 @@ export async function actualizarEquipo(
   id: number,
   cambios: Partial<EntradaEquipo>
 ): Promise<Equipo> {
-  return pedirRecurso<Equipo>(`/equipos/${id}`, token, "PATCH", cambios);
+  const respuesta = await pedirRecurso<unknown>(
+    `/equipos/${id}`,
+    token,
+    "PATCH",
+    cambios
+  );
+  return exigirEquipoValido(respuesta);
 }
 
 export async function eliminarEquipo(

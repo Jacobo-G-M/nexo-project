@@ -21,12 +21,20 @@ import {
   reemplazarAsignacion,
   type Asignacion,
 } from "@/lib/asignaciones";
+import {
+  interpretarEquipo,
+  interpretarListaEquipos,
+} from "@/lib/respuestaEquipo";
 
 function formatearError(err: unknown, respaldo: string): string {
   const errorHttp = err as ErrorHttp;
-  const prefijo =
-    typeof errorHttp?.status === "number" ? `Error ${errorHttp.status}: ` : "";
-  return `${prefijo}${errorHttp instanceof Error ? errorHttp.message : respaldo}`;
+  if (typeof errorHttp?.status === "number") {
+    return `Error HTTP ${errorHttp.status}: ${errorHttp.message}`;
+  }
+  if (err instanceof Error && err.message === "Respuesta inválida") {
+    return "Error de formato: Respuesta inválida";
+  }
+  return `Error de red: ${err instanceof Error ? err.message : respaldo}`;
 }
 
 function parsearIntegrantes(texto: string): number[] | null {
@@ -85,7 +93,13 @@ export function GestorEquipos() {
     Promise.all([listarEquipos(tokenActivo), listarAsignaciones(tokenActivo)])
       .then(([listaEquipos, listaAsignaciones]) => {
         if (cancelado) return;
-        setEquipos(listaEquipos);
+        const validados = interpretarListaEquipos(listaEquipos);
+        if (!validados.ok) {
+          setErrorLista(`Error de formato: ${validados.error}`);
+          setClaveResuelta(claveActual);
+          return;
+        }
+        setEquipos(validados.equipos);
         setAsignaciones(listaAsignaciones);
         setErrorLista(null);
         setClaveResuelta(claveActual);
@@ -132,7 +146,11 @@ export function GestorEquipos() {
       listarEquipos(token),
       listarAsignaciones(token),
     ]);
-    setEquipos(listaEquipos);
+    const validados = interpretarListaEquipos(listaEquipos);
+    if (!validados.ok) {
+      throw new Error(validados.error);
+    }
+    setEquipos(validados.equipos);
     setAsignaciones(listaAsignaciones);
     setErrorLista(null);
   }
@@ -153,9 +171,16 @@ export function GestorEquipos() {
     setErrorOperacion(null);
     setEstadoOperacion(null);
     try {
-      const detalle = await obtenerEquipo(tokenActivo, id);
-      setEquipoDetalle(detalle);
-      setEstadoOperacion(`Detalle consultado para equipo #${detalle.id}.`);
+      const respuesta: unknown = await obtenerEquipo(tokenActivo, id);
+      const interpretado = interpretarEquipo(respuesta);
+      if (!interpretado.ok) {
+        setErrorOperacion(`Error de formato: ${interpretado.error}`);
+        return;
+      }
+      setEquipoDetalle(interpretado.equipo);
+      setEstadoOperacion(
+        `Detalle consultado para equipo #${interpretado.equipo.id}.`
+      );
     } catch (err) {
       registrarErrorOperacion(err, "No se pudo consultar el equipo");
     } finally {
