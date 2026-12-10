@@ -14,6 +14,7 @@ export default tseslint.config(
       "plantillas/**",
       "tests/e2e/**",
       "apps/**",
+      "labs/signals/**",
     ],
   },
   js.configs.recommended,
