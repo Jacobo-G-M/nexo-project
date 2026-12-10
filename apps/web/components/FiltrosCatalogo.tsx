@@ -9,9 +9,14 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEquipo } from "@/context/equipo";
 import ui from "./Interfaz.module.css";
 
+type Props = {
+  heroes?: Heroe[];
+  onFiltroActivo?: (activo: boolean) => void;
+};
+
 // Búsqueda por nombre y filtro por rol. Componente cliente que recibe los héroes
 // cargados en el servidor y mantiene los filtros compartibles en la URL.
-export function FiltrosCatalogo({ heroes = [] }: { heroes?: Heroe[] }) {
+export function FiltrosCatalogo({ heroes = [], onFiltroActivo }: Props) {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const [nombreFiltro, setNombreFiltro] = useState(
@@ -27,6 +32,16 @@ export function FiltrosCatalogo({ heroes = [] }: { heroes?: Heroe[] }) {
   const enlace = `${pathname}?${consulta}`;
 
   const visibles = filtrarHeroes(heroes, nombreFiltro, rolFiltro);
+
+  function actualizarNombre(valor: string) {
+    setNombreFiltro(valor);
+    onFiltroActivo?.(Boolean(valor.trim() || rolFiltro.trim()));
+  }
+
+  function actualizarRol(valor: string) {
+    setRolFiltro(valor);
+    onFiltroActivo?.(Boolean(nombreFiltro.trim() || valor.trim()));
+  }
 
   const onReclutar = (heroe: Heroe) => {
     despachar({ tipo: "añadir", id: heroe.id });
@@ -48,7 +63,7 @@ export function FiltrosCatalogo({ heroes = [] }: { heroes?: Heroe[] }) {
             className={ui.input}
             type="search"
             value={nombreFiltro}
-            onChange={(e) => setNombreFiltro(e.target.value)}
+            onChange={(e) => actualizarNombre(e.target.value)}
             placeholder="Ej. Bruma"
           />
         </div>
@@ -60,7 +75,7 @@ export function FiltrosCatalogo({ heroes = [] }: { heroes?: Heroe[] }) {
             id="filtro-rol-heroe"
             className={ui.input}
             value={rolFiltro}
-            onChange={(e) => setRolFiltro(e.target.value)}
+            onChange={(e) => actualizarRol(e.target.value)}
           >
             <option value="">Todos</option>
             {roles.map((r) => (
@@ -76,7 +91,10 @@ export function FiltrosCatalogo({ heroes = [] }: { heroes?: Heroe[] }) {
         </a>
       </div>
 
-      <h2>{visibles.length} héroes disponibles</h2>
+      <h2>
+        {visibles.length}{" "}
+        {visibles.length === 1 ? "héroe disponible" : "héroes disponibles"}
+      </h2>
       {visibles.length === 0 ? (
         <p className={ui.textoSuave} role="status">
           No hay héroes que coincidan con los filtros actuales.
