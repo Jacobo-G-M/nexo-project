@@ -34,7 +34,6 @@ export function CatalogoPaginado({ paginaInicial, datosIniciales }: Props) {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [paginaPendiente, setPaginaPendiente] = useState<number | null>(null);
-  const [ultimaLecturaMs, setUltimaLecturaMs] = useState<number | null>(null);
 
   const [filtroActivo, setFiltroActivo] = useState(hayFiltroInicial);
   const [todosLosHeroes, setTodosLosHeroes] = useState<Heroe[] | null>(null);
@@ -110,13 +109,11 @@ export function CatalogoPaginado({ paginaInicial, datosIniciales }: Props) {
       setErrorBusquedaTotal(null);
     }
 
-    const inicio = performance.now();
     try {
       const nuevaPagina = await obtenerPaginaCatalogoCacheada(destino);
       setDatos(nuevaPagina);
       setPaginaActual(destino);
       setPaginaPendiente(null);
-      setUltimaLecturaMs(Math.round(performance.now() - inicio));
     } catch (err) {
       const errorHttp = err as ErrorHttp;
       const prefijo =
@@ -174,12 +171,6 @@ export function CatalogoPaginado({ paginaInicial, datosIniciales }: Props) {
           Actualizar
         </button>
       </nav>
-
-      {ultimaLecturaMs !== null && !cargando && !error && !filtroActivo && (
-        <p className={ui.textoSuave} role="status">
-          Página {paginaActual} lista en {ultimaLecturaMs} ms
-        </p>
-      )}
 
       {cargando && (
         <p className={ui.textoSuave} role="status">
