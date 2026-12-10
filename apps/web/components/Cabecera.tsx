@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useSesion } from "../context/sesion";
+import { useEquipo } from "../context/equipo";
 
 const enlaces = [
   { href: "/", texto: "Campaña" },
@@ -12,8 +13,18 @@ const enlaces = [
 
 export function Cabecera() {
   const ruta = usePathname();
-  const { sesion } = useSesion();
+  const router = useRouter();
+  const { sesion, saliendo, errorSalida, salir } = useSesion();
+  const { despachar } = useEquipo();
   const actual = (href: string) => (ruta === href ? "page" : undefined);
+
+  async function manejarSalir() {
+    const cerrada = await salir();
+    if (cerrada) {
+      despachar({ tipo: "vaciar" });
+      router.push("/ingresar");
+    }
+  }
 
   return (
     <header className="cabecera-app">
@@ -22,7 +33,11 @@ export function Cabecera() {
       </Link>
       <nav aria-label="Principal">
         {enlaces.map((enlace) => (
-          <Link key={enlace.href} href={enlace.href} aria-current={actual(enlace.href)}>
+          <Link
+            key={enlace.href}
+            href={enlace.href}
+            aria-current={actual(enlace.href)}
+          >
             {enlace.texto}
           </Link>
         ))}
@@ -34,12 +49,29 @@ export function Cabecera() {
       </nav>
       {sesion ? (
         <div className="sesion-app">
-          <span>{sesion.usuario.usuario}</span>
-          {/* Paso 19: llama a cerrarSesion(sesion.token) y después a limpiarSesion().
-              Si falla la red, muestra el error y permite reintentar. */}
-          <button type="button" className="boton-primario" disabled>
-            Salir
+          <span>
+            {sesion.usuario.usuario} ({sesion.usuario.rol})
+          </span>
+          <button
+            type="button"
+            className="boton-primario"
+            onClick={() => void manejarSalir()}
+            disabled={saliendo}
+          >
+            {saliendo ? "Saliendo…" : "Salir"}
           </button>
+          {errorSalida && (
+            <div role="alert">
+              <span>{errorSalida}</span>{" "}
+              <button
+                type="button"
+                onClick={() => void manejarSalir()}
+                disabled={saliendo}
+              >
+                Reintentar
+              </button>
+            </div>
+          )}
         </div>
       ) : (
         <Link href="/ingresar" className="boton-primario">

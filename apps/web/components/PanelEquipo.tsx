@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import type { Heroe } from "../../../packages/dominio/tipos";
 import { resumirEquipo } from "../../../packages/dominio/resumir";
@@ -19,10 +20,9 @@ const PUESTOS = [0, 1, 2, 3];
 // Panel lateral de la formación: el equipo actual, sus cifras y el formulario para guardar.
 export function PanelEquipo({ misionId, heroes = [] }: Props) {
   const { ids, despachar } = useEquipo();
-  const { sesion } = useSesion();
+  const { sesion, limpiarSesion } = useSesion();
 
   const [nombre, setNombre] = useState("");
-  const [tokenManual, setTokenManual] = useState("");
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [equipoGuardado, setEquipoGuardado] = useState<Equipo | null>(null);
@@ -46,7 +46,7 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
       return;
     }
 
-    const tokenActivo = sesion?.token ?? tokenManual.trim();
+    const tokenActivo = sesion?.token ?? "";
     setCargando(true);
     setError(null);
     setEquipoGuardado(null);
@@ -61,6 +61,9 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
       setEquipoGuardado(creado);
     } catch (err) {
       const errorHttp = err as ErrorHttp;
+      if (errorHttp.status === 401 && sesion) {
+        limpiarSesion();
+      }
       const prefijo =
         typeof errorHttp.status === "number"
           ? `Error ${errorHttp.status}: `
@@ -75,7 +78,7 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
 
   async function asignarEquipoAMision() {
     if (!equipoGuardado) return;
-    const tokenActivo = sesion?.token ?? tokenManual.trim();
+    const tokenActivo = sesion?.token ?? "";
     setAsignando(true);
     setErrorAsignacion(null);
     setAsignacionCreada(null);
@@ -88,6 +91,9 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
       setAsignacionCreada(creada);
     } catch (err) {
       const errorHttp = err as ErrorHttp;
+      if (errorHttp.status === 401 && sesion) {
+        limpiarSesion();
+      }
       const prefijo =
         typeof errorHttp.status === "number"
           ? `Error ${errorHttp.status}: `
@@ -173,20 +179,10 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
         </div>
 
         {!sesion && (
-          <div>
-            <label htmlFor="token-bearer">
-              Token Bearer (opcional hasta iniciar sesión en el paso 19)
-            </label>
-            <input
-              id="token-bearer"
-              name="token"
-              type="password"
-              value={tokenManual}
-              onChange={(e) => setTokenManual(e.target.value)}
-              autoComplete="off"
-              placeholder="Déjalo vacío para ver el 401 de la API"
-            />
-          </div>
+          <p>
+            <Link href="/ingresar">Inicia sesión</Link> para guardar equipos en
+            tu cuenta.
+          </p>
         )}
 
         <button type="submit" disabled={cargando}>

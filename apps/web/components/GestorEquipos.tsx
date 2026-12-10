@@ -43,7 +43,7 @@ function parsearIntegrantes(texto: string): number[] | null {
 // Gestión CRUD completa de equipos y asignaciones contra la API REST v2.
 // Después de cada escritura (POST, PUT, PATCH, DELETE) vuelve a consultar la API.
 export function GestorEquipos() {
-  const { sesion } = useSesion();
+  const { sesion, limpiarSesion } = useSesion();
   const [tokenEntrada, setTokenEntrada] = useState("");
   const [tokenTemporal, setTokenTemporal] = useState("");
   const tokenActivo = sesion?.token ?? tokenTemporal;
@@ -92,6 +92,16 @@ export function GestorEquipos() {
       })
       .catch((err) => {
         if (cancelado) return;
+        const errorHttp = err as ErrorHttp;
+        if (errorHttp?.status === 401) {
+          setEquipos([]);
+          setAsignaciones([]);
+          if (sesion) {
+            limpiarSesion();
+          } else {
+            setTokenTemporal("");
+          }
+        }
         setErrorLista(
           formatearError(err, "No se pudieron consultar equipos y asignaciones")
         );
@@ -101,7 +111,21 @@ export function GestorEquipos() {
     return () => {
       cancelado = true;
     };
-  }, [claveActual, tokenActivo]);
+  }, [claveActual, tokenActivo, sesion, limpiarSesion]);
+
+  function registrarErrorOperacion(err: unknown, respaldo: string) {
+    const errorHttp = err as ErrorHttp;
+    if (errorHttp?.status === 401) {
+      setEquipos([]);
+      setAsignaciones([]);
+      if (sesion) {
+        limpiarSesion();
+      } else {
+        setTokenTemporal("");
+      }
+    }
+    setErrorOperacion(formatearError(err, respaldo));
+  }
 
   async function recargarAhora(token: string) {
     const [listaEquipos, listaAsignaciones] = await Promise.all([
@@ -133,7 +157,7 @@ export function GestorEquipos() {
       setEquipoDetalle(detalle);
       setEstadoOperacion(`Detalle consultado para equipo #${detalle.id}.`);
     } catch (err) {
-      setErrorOperacion(formatearError(err, "No se pudo consultar el equipo"));
+      registrarErrorOperacion(err, "No se pudo consultar el equipo");
     } finally {
       setOcupado(false);
     }
@@ -173,7 +197,7 @@ export function GestorEquipos() {
         `Equipo #${actualizado.id} actualizado con PATCH (${actualizado.nombre}).`
       );
     } catch (err) {
-      setErrorOperacion(formatearError(err, "No se pudo actualizar el equipo"));
+      registrarErrorOperacion(err, "No se pudo actualizar el equipo");
     } finally {
       setOcupado(false);
     }
@@ -205,7 +229,7 @@ export function GestorEquipos() {
         `Equipo #${reemplazado.id} reemplazado con PUT (${reemplazado.nombre}).`
       );
     } catch (err) {
-      setErrorOperacion(formatearError(err, "No se pudo reemplazar el equipo"));
+      registrarErrorOperacion(err, "No se pudo reemplazar el equipo");
     } finally {
       setOcupado(false);
     }
@@ -223,7 +247,7 @@ export function GestorEquipos() {
       if (editandoEquipoId === id) setEditandoEquipoId(null);
       setEstadoOperacion(`Equipo #${id} eliminado (204 No Content).`);
     } catch (err) {
-      setErrorOperacion(formatearError(err, "No se pudo eliminar el equipo"));
+      registrarErrorOperacion(err, "No se pudo eliminar el equipo");
     } finally {
       setOcupado(false);
     }
@@ -257,7 +281,7 @@ export function GestorEquipos() {
         `Asignación #${creada.id} creada (equipo #${creada.equipoId} → misión #${creada.misionId}).`
       );
     } catch (err) {
-      setErrorOperacion(formatearError(err, "No se pudo crear la asignación"));
+      registrarErrorOperacion(err, "No se pudo crear la asignación");
     } finally {
       setOcupado(false);
     }
@@ -273,9 +297,7 @@ export function GestorEquipos() {
       setAsignacionDetalle(detalle);
       setEstadoOperacion(`Detalle consultado para asignación #${detalle.id}.`);
     } catch (err) {
-      setErrorOperacion(
-        formatearError(err, "No se pudo consultar la asignación")
-      );
+      registrarErrorOperacion(err, "No se pudo consultar la asignación");
     } finally {
       setOcupado(false);
     }
@@ -311,9 +333,7 @@ export function GestorEquipos() {
         `Asignación #${actualizada.id} actualizada con PATCH (misión #${actualizada.misionId}).`
       );
     } catch (err) {
-      setErrorOperacion(
-        formatearError(err, "No se pudo actualizar la asignación")
-      );
+      registrarErrorOperacion(err, "No se pudo actualizar la asignación");
     } finally {
       setOcupado(false);
     }
@@ -350,9 +370,7 @@ export function GestorEquipos() {
         `Asignación #${reemplazada.id} reemplazada con PUT (equipo #${reemplazada.equipoId} → misión #${reemplazada.misionId}).`
       );
     } catch (err) {
-      setErrorOperacion(
-        formatearError(err, "No se pudo reemplazar la asignación")
-      );
+      registrarErrorOperacion(err, "No se pudo reemplazar la asignación");
     } finally {
       setOcupado(false);
     }
@@ -370,9 +388,7 @@ export function GestorEquipos() {
       if (editandoAsignacionId === id) setEditandoAsignacionId(null);
       setEstadoOperacion(`Asignación #${id} eliminada (204 No Content).`);
     } catch (err) {
-      setErrorOperacion(
-        formatearError(err, "No se pudo eliminar la asignación")
-      );
+      registrarErrorOperacion(err, "No se pudo eliminar la asignación");
     } finally {
       setOcupado(false);
     }
