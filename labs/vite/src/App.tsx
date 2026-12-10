@@ -85,7 +85,7 @@ function VistaCatalogo({ url }: PropsCatalogo) {
             ? "Ocultar detalle de misión"
             : "Ver detalle de misión"}
         </button>{" "}
-        <button type="button" onClick={reintentar}>
+        <button type="button" className="boton-primario" onClick={reintentar}>
           Recargar catálogo
         </button>
       </div>
@@ -195,7 +195,7 @@ function VistaFormacion({ heroes }: { heroes: Heroe[] }) {
   const potencia = calcularPotenciaEquipo(integrantes, motor.media);
 
   return (
-    <section aria-label="Formación del equipo">
+    <section className="superficie" aria-label="Formación del equipo">
       <p>
         Formación: <strong>{integrantes.length}</strong> / 4 · Motor de
         potencia:{" "}
@@ -240,13 +240,14 @@ function ContenidoCatalogo() {
   return (
     <main>
       <header>
-        <p>RETO 04 / MI LABORATORIO</p>
+        <p className="kicker">RETO 04 / MI LABORATORIO</p>
         <h1>NEXO · Central de Héroes</h1>
         <p>Tu central empieza aquí. Completa cada paso y mira cómo crece.</p>
 
         <div>
           <button
             type="button"
+            className="boton-primario"
             onClick={() => setCatalogoVisible((visible) => !visible)}
           >
             {catalogoVisible ? "Ocultar catálogo" : "Mostrar catálogo"}
