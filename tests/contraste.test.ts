@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { contraste, cumpleAA, luminancia } from "../packages/estilos/contraste";
@@ -104,5 +104,28 @@ describe("contraste AA real de los tokens de la paleta NEXO (paso 34)", () => {
         true
       )
     ).toBe(true);
+  });
+});
+
+describe("módulos CSS de apps/web sin colores escritos a mano (paso 36)", () => {
+  it("ningún *.module.css de apps/web/components ni esqueleto.css contiene códigos hexadecimales", () => {
+    const carpeta = resolve(process.cwd(), "apps/web/components");
+    const modulos = readdirSync(carpeta).filter((nombre) =>
+      nombre.endsWith(".module.css")
+    );
+    expect(modulos).toContain("TarjetaHeroe.module.css");
+
+    for (const archivo of modulos) {
+      const contenido = readFileSync(resolve(carpeta, archivo), "utf8");
+      expect(contenido, `${archivo} contiene color hexadecimal`).not.toMatch(
+        /#[0-9a-fA-F]{3,8}/
+      );
+    }
+
+    const esqueleto = readFileSync(
+      resolve(process.cwd(), "apps/web/app/esqueleto.css"),
+      "utf8"
+    );
+    expect(esqueleto).not.toMatch(/#[0-9a-fA-F]{3,8}/);
   });
 });

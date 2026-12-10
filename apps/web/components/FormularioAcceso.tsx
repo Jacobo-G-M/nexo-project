@@ -12,6 +12,7 @@ import {
 import { accesoSchema, type ValoresAcceso } from "@/lib/formulario";
 import { useSesion } from "../context/sesion";
 import { useEquipo } from "../context/equipo";
+import ui from "./Interfaz.module.css";
 
 type Modo = "login" | "registro";
 
@@ -103,21 +104,23 @@ export function FormularioAcceso() {
 
   if (sesion) {
     return (
-      <section aria-label="Sesión activa">
-        <p role="status">
+      <section className={`superficie ${ui.formulario}`} aria-label="Sesión activa">
+        <p className={ui.estado} role="status">
           Conectado como <strong>{sesion.usuario.usuario}</strong> (rol:{" "}
           {sesion.usuario.rol}).
         </p>
-        <div>
+        <div className={ui.fila}>
           <button
             type="button"
+            className={ui.botonSecundario}
             onClick={() => void manejarVerificar()}
             disabled={verificando || saliendo}
           >
             {verificando ? "Verificando…" : "Verificar sesión"}
-          </button>{" "}
+          </button>
           <button
             type="button"
+            className="boton-primario"
             onClick={() => void manejarSalir()}
             disabled={saliendo}
           >
@@ -125,17 +128,22 @@ export function FormularioAcceso() {
           </button>
         </div>
 
-        {estadoMe && <p role="status">{estadoMe}</p>}
+        {estadoMe && (
+          <p className={ui.estado} role="status">
+            {estadoMe}
+          </p>
+        )}
         {errorMe && (
-          <div role="alert">
+          <div className={ui.alerta} role="alert">
             <p>{errorMe}</p>
           </div>
         )}
         {errorSalida && (
-          <div role="alert">
+          <div className={ui.alerta} role="alert">
             <p>{errorSalida}</p>
             <button
               type="button"
+              className={ui.botonSecundario}
               onClick={() => void manejarSalir()}
               disabled={saliendo}
             >
@@ -148,10 +156,14 @@ export function FormularioAcceso() {
   }
 
   return (
-    <section aria-label="Formulario de acceso">
-      <div role="group" aria-label="Modo de acceso">
+    <section
+      className={`superficie ${ui.formulario}`}
+      aria-label="Formulario de acceso"
+    >
+      <div className={ui.fila} role="group" aria-label="Modo de acceso">
         <button
           type="button"
+          className={modo === "login" ? "boton-primario" : ui.botonSecundario}
           onClick={() => {
             setModo("login");
             clearErrors("root.servidor");
@@ -160,9 +172,12 @@ export function FormularioAcceso() {
           disabled={isSubmitting}
         >
           Iniciar sesión
-        </button>{" "}
+        </button>
         <button
           type="button"
+          className={
+            modo === "registro" ? "boton-primario" : ui.botonSecundario
+          }
           onClick={() => {
             setModo("registro");
             clearErrors("root.servidor");
@@ -174,11 +189,18 @@ export function FormularioAcceso() {
         </button>
       </div>
 
-      <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate>
-        <div>
-          <label htmlFor="acceso-alias">Alias</label>
+      <form
+        className={ui.formulario}
+        onSubmit={(e) => void handleSubmit(onSubmit)(e)}
+        noValidate
+      >
+        <div className={ui.campo}>
+          <label className={ui.etiqueta} htmlFor="acceso-alias">
+            Alias
+          </label>
           <input
             id="acceso-alias"
+            className={ui.input}
             type="text"
             autoComplete="username"
             placeholder="Ej. mi_alias_nexo"
@@ -187,16 +209,19 @@ export function FormularioAcceso() {
             {...register("usuario")}
           />
           {errors.usuario && (
-            <p id="error-acceso-alias" role="alert">
+            <p id="error-acceso-alias" className={ui.errorCampo} role="alert">
               {errors.usuario.message}
             </p>
           )}
         </div>
 
-        <div>
-          <label htmlFor="acceso-clave">Clave</label>
+        <div className={ui.campo}>
+          <label className={ui.etiqueta} htmlFor="acceso-clave">
+            Clave
+          </label>
           <input
             id="acceso-clave"
+            className={ui.input}
             type="password"
             autoComplete={
               modo === "registro" ? "new-password" : "current-password"
@@ -207,13 +232,17 @@ export function FormularioAcceso() {
             {...register("clave")}
           />
           {errors.clave && (
-            <p id="error-acceso-clave" role="alert">
+            <p id="error-acceso-clave" className={ui.errorCampo} role="alert">
               {errors.clave.message}
             </p>
           )}
         </div>
 
-        <button type="submit" disabled={isSubmitting}>
+        <button
+          type="submit"
+          className="boton-primario"
+          disabled={isSubmitting}
+        >
           {isSubmitting
             ? modo === "login"
               ? "Ingresando…"
@@ -225,13 +254,13 @@ export function FormularioAcceso() {
       </form>
 
       {isSubmitting && (
-        <p role="status">
+        <p className={ui.textoSuave} role="status">
           {modo === "login" ? "Ingresando…" : "Registrando cuenta…"}
         </p>
       )}
 
       {errors.root?.servidor && (
-        <div role="alert">
+        <div className={ui.alerta} role="alert">
           <p>{errors.root.servidor.message}</p>
         </div>
       )}

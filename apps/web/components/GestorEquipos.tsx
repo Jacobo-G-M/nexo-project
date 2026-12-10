@@ -27,6 +27,7 @@ import {
   interpretarEquipo,
   interpretarListaEquipos,
 } from "@/lib/respuestaEquipo";
+import ui from "./Interfaz.module.css";
 
 function formatearError(err: unknown, respaldo: string): string {
   const errorHttp = err as ErrorHttp;
@@ -456,44 +457,57 @@ export function GestorEquipos() {
 
   if (!tokenActivo) {
     return (
-      <section aria-label="Acceso requerido">
+      <section
+        className={`superficie ${ui.formulario}`}
+        aria-label="Acceso requerido"
+      >
         <p>
           Necesitas iniciar sesión para consultar y administrar tus equipos y
           asignaciones.{" "}
-          <Link href="/ingresar">Ir a iniciar sesión</Link>.
+          <Link className={ui.enlaceAcento} href="/ingresar">
+            Ir a iniciar sesión
+          </Link>
+          .
         </p>
 
-        <form onSubmit={aplicarTokenTemporal}>
-          <label htmlFor="token-equipos-temporal">
-            Token Bearer temporal en memoria (opcional antes del paso 19)
-          </label>
-          <input
-            id="token-equipos-temporal"
-            type="password"
-            value={tokenEntrada}
-            onChange={(e) => setTokenEntrada(e.target.value)}
-            autoComplete="off"
-            placeholder="Pega tu token temporal de prueba"
-          />
-          <button type="submit">Cargar con token temporal</button>
+        <form className={ui.formulario} onSubmit={aplicarTokenTemporal}>
+          <div className={ui.campo}>
+            <label className={ui.etiqueta} htmlFor="token-equipos-temporal">
+              Token Bearer temporal en memoria (opcional antes del paso 19)
+            </label>
+            <input
+              id="token-equipos-temporal"
+              className={ui.input}
+              type="password"
+              value={tokenEntrada}
+              onChange={(e) => setTokenEntrada(e.target.value)}
+              autoComplete="off"
+              placeholder="Pega tu token temporal de prueba"
+            />
+          </div>
+          <button type="submit" className="boton-primario">
+            Cargar con token temporal
+          </button>
         </form>
       </section>
     );
   }
 
   return (
-    <div>
-      <div>
+    <div className={ui.bloque}>
+      <div className={ui.fila}>
         <button
           type="button"
+          className={ui.botonSecundario}
           onClick={() => setRecarga((n) => n + 1)}
           disabled={cargandoLista || ocupado}
         >
           Actualizar listas
-        </button>{" "}
+        </button>
         {!sesion && tokenTemporal && (
           <button
             type="button"
+            className={ui.botonSecundario}
             onClick={() => {
               setTokenTemporal("");
               setTokenEntrada("");
@@ -507,14 +521,17 @@ export function GestorEquipos() {
       </div>
 
       {cargandoLista && (
-        <p role="status">Cargando equipos y asignaciones…</p>
+        <p className={ui.textoSuave} role="status">
+          Cargando equipos y asignaciones…
+        </p>
       )}
 
       {errorLista && (
-        <div role="alert">
+        <div className={`${ui.alerta} ${ui.bloque}`} role="alert">
           <p>{errorLista}</p>
           <button
             type="button"
+            className={ui.botonSecundario}
             onClick={() => setRecarga((n) => n + 1)}
             disabled={cargandoLista}
           >
@@ -523,40 +540,49 @@ export function GestorEquipos() {
         </div>
       )}
 
-      {estadoOperacion && <p role="status">{estadoOperacion}</p>}
+      {estadoOperacion && (
+        <p className={`${ui.estado} ${ui.bloque}`} role="status">
+          {estadoOperacion}
+        </p>
+      )}
       {errorOperacion && (
-        <div role="alert">
+        <div className={`${ui.alerta} ${ui.bloque}`} role="alert">
           <p>{errorOperacion}</p>
         </div>
       )}
 
-      <section aria-labelledby="titulo-lista-equipos">
+      <section className={ui.bloque} aria-labelledby="titulo-lista-equipos">
         <h2 id="titulo-lista-equipos">Equipos ({equipos.length})</h2>
         {equipos.length === 0 && !cargandoLista && !errorLista ? (
-          <p>
+          <p className={ui.textoSuave}>
             Aún no tienes equipos guardados.{" "}
-            <Link href="/formacion/1">Forma tu primer escuadrón</Link>.
+            <Link className={ui.enlaceAcento} href="/formacion/1">
+              Forma tu primer escuadrón
+            </Link>
+            .
           </p>
         ) : (
-          <ul>
+          <ul className={ui.lista}>
             {equipos.map((equipo) => (
-              <li key={equipo.id}>
+              <li key={equipo.id} className="superficie">
                 <strong>{equipo.nombre}</strong>
-                <p>
+                <p className={ui.textoSuave}>
                   ID #{equipo.id} · Integrantes: [
                   {equipo.integrantes.join(", ")}] · Coste: {equipo.coste} ·
                   Potencia: {equipo.potencia} · Roles: {equipo.roles.join(", ")}
                 </p>
-                <div>
+                <div className={ui.fila}>
                   <button
                     type="button"
+                    className={ui.botonSecundario}
                     onClick={() => void verEquipo(equipo.id)}
                     disabled={ocupado}
                   >
                     Ver detalle
-                  </button>{" "}
+                  </button>
                   <button
                     type="button"
+                    className={ui.botonSecundario}
                     onClick={() =>
                       aplicarSeleccionImportada(
                         equipo.integrantes,
@@ -566,16 +592,18 @@ export function GestorEquipos() {
                     disabled={ocupado}
                   >
                     Cargar en formación
-                  </button>{" "}
+                  </button>
                   <button
                     type="button"
+                    className={ui.botonSecundario}
                     onClick={() => iniciarEdicionEquipo(equipo)}
                     disabled={ocupado}
                   >
                     Editar
-                  </button>{" "}
+                  </button>
                   <button
                     type="button"
+                    className={ui.botonSecundario}
                     onClick={() => void borrarEquipo(equipo.id)}
                     disabled={ocupado}
                   >
@@ -585,48 +613,65 @@ export function GestorEquipos() {
 
                 {editandoEquipoId === equipo.id && (
                   <form
+                    className={`${ui.formulario} ${ui.bloque}`}
                     onSubmit={(e) => void guardarPatchEquipo(e, equipo.id)}
                   >
-                    <div>
-                      <label htmlFor={`editar-nombre-${equipo.id}`}>
+                    <div className={ui.campo}>
+                      <label
+                        className={ui.etiqueta}
+                        htmlFor={`editar-nombre-${equipo.id}`}
+                      >
                         Nombre del equipo
                       </label>
                       <input
                         id={`editar-nombre-${equipo.id}`}
+                        className={ui.input}
                         type="text"
                         value={nombreEditado}
                         onChange={(e) => setNombreEditado(e.target.value)}
                         required
                       />
                     </div>
-                    <div>
-                      <label htmlFor={`editar-integrantes-${equipo.id}`}>
+                    <div className={ui.campo}>
+                      <label
+                        className={ui.etiqueta}
+                        htmlFor={`editar-integrantes-${equipo.id}`}
+                      >
                         Integrantes (IDs separados por coma, para PUT)
                       </label>
                       <input
                         id={`editar-integrantes-${equipo.id}`}
+                        className={ui.input}
                         type="text"
                         value={integrantesEditados}
                         onChange={(e) => setIntegrantesEditados(e.target.value)}
                       />
                     </div>
-                    <button type="submit" disabled={ocupado}>
-                      Guardar cambios
-                    </button>{" "}
-                    <button
-                      type="button"
-                      onClick={() => void guardarPutEquipo(equipo.id)}
-                      disabled={ocupado}
-                    >
-                      Reemplazar equipo (PUT)
-                    </button>{" "}
-                    <button
-                      type="button"
-                      onClick={() => setEditandoEquipoId(null)}
-                      disabled={ocupado}
-                    >
-                      Cancelar
-                    </button>
+                    <div className={ui.fila}>
+                      <button
+                        type="submit"
+                        className="boton-primario"
+                        disabled={ocupado}
+                      >
+                        Guardar cambios
+                      </button>
+                      <button
+                        type="button"
+                        className={ui.botonSecundario}
+                        onClick={() => void guardarPutEquipo(equipo.id)}
+                        disabled={ocupado}
+                      >
+                        Reemplazar equipo (PUT)
+                      </button>
+                      <button
+                        type="button"
+                        className={ui.botonSecundario}
+                        onClick={() => setEditandoEquipoId(null)}
+                        disabled={ocupado}
+                      >
+                        Cancelar
+                      </button>
+                    </div>
                   </form>
                 )}
               </li>
@@ -635,28 +680,44 @@ export function GestorEquipos() {
         )}
 
         {equipoDetalle && (
-          <article aria-label="Detalle del equipo consultado">
+          <article
+            className={`${ui.panelElevado} ${ui.bloque}`}
+            aria-label="Detalle del equipo consultado"
+          >
             <h3>Detalle consultado · Equipo #{equipoDetalle.id}</h3>
             <p>Nombre: {equipoDetalle.nombre}</p>
-            <p>Integrantes: {equipoDetalle.integrantes.join(", ")}</p>
-            <p>
+            <p className={ui.textoSuave}>
+              Integrantes: {equipoDetalle.integrantes.join(", ")}
+            </p>
+            <p className={ui.textoSuave}>
               Coste: {equipoDetalle.coste} · Potencia: {equipoDetalle.potencia}
             </p>
-            <p>Roles: {equipoDetalle.roles.join(", ")}</p>
+            <p className={ui.textoSuave}>
+              Roles: {equipoDetalle.roles.join(", ")}
+            </p>
           </article>
         )}
       </section>
 
-      <section aria-labelledby="titulo-lista-asignaciones">
+      <section
+        className={ui.bloque}
+        aria-labelledby="titulo-lista-asignaciones"
+      >
         <h2 id="titulo-lista-asignaciones">
           Asignaciones ({asignaciones.length})
         </h2>
 
-        <form onSubmit={(e) => void crearNuevaAsignacion(e)}>
-          <div>
-            <label htmlFor="nueva-asignacion-equipo">ID del equipo</label>
+        <form
+          className={`superficie ${ui.barraFiltros}`}
+          onSubmit={(e) => void crearNuevaAsignacion(e)}
+        >
+          <div className={ui.campo}>
+            <label className={ui.etiqueta} htmlFor="nueva-asignacion-equipo">
+              ID del equipo
+            </label>
             <input
               id="nueva-asignacion-equipo"
+              className={ui.input}
               type="number"
               min={1}
               value={nuevoEquipoId}
@@ -665,10 +726,13 @@ export function GestorEquipos() {
               required
             />
           </div>
-          <div>
-            <label htmlFor="nueva-asignacion-mision">ID de la misión</label>
+          <div className={ui.campo}>
+            <label className={ui.etiqueta} htmlFor="nueva-asignacion-mision">
+              ID de la misión
+            </label>
             <input
               id="nueva-asignacion-mision"
+              className={ui.input}
               type="number"
               min={1}
               value={nuevaMisionId}
@@ -676,38 +740,41 @@ export function GestorEquipos() {
               required
             />
           </div>
-          <button type="submit" disabled={ocupado}>
+          <button type="submit" className="boton-primario" disabled={ocupado}>
             Crear asignación
           </button>
         </form>
 
         {asignaciones.length === 0 && !cargandoLista && !errorLista ? (
-          <p>No tienes asignaciones registradas.</p>
+          <p className={ui.textoSuave}>No tienes asignaciones registradas.</p>
         ) : (
-          <ul>
+          <ul className={ui.lista}>
             {asignaciones.map((asignacion) => (
-              <li key={asignacion.id}>
-                <span>
+              <li key={asignacion.id} className="superficie">
+                <p>
                   Asignación #{asignacion.id} · Equipo #{asignacion.equipoId} →
                   Misión #{asignacion.misionId}
-                </span>
-                <div>
+                </p>
+                <div className={ui.fila}>
                   <button
                     type="button"
+                    className={ui.botonSecundario}
                     onClick={() => void verAsignacion(asignacion.id)}
                     disabled={ocupado}
                   >
                     Ver asignación
-                  </button>{" "}
+                  </button>
                   <button
                     type="button"
+                    className={ui.botonSecundario}
                     onClick={() => iniciarEdicionAsignacion(asignacion)}
                     disabled={ocupado}
                   >
                     Editar asignación
-                  </button>{" "}
+                  </button>
                   <button
                     type="button"
+                    className={ui.botonSecundario}
                     onClick={() => void borrarAsignacion(asignacion.id)}
                     disabled={ocupado}
                   >
@@ -716,52 +783,65 @@ export function GestorEquipos() {
                 </div>
 
                 {editandoAsignacionId === asignacion.id && (
-                  <div>
-                    <div>
-                      <label htmlFor={`asig-equipo-${asignacion.id}`}>
+                  <div className={`${ui.formulario} ${ui.bloque}`}>
+                    <div className={ui.campo}>
+                      <label
+                        className={ui.etiqueta}
+                        htmlFor={`asig-equipo-${asignacion.id}`}
+                      >
                         ID del equipo (para PUT)
                       </label>
                       <input
                         id={`asig-equipo-${asignacion.id}`}
+                        className={ui.input}
                         type="number"
                         min={1}
                         value={equipoIdEditado}
                         onChange={(e) => setEquipoIdEditado(e.target.value)}
                       />
                     </div>
-                    <div>
-                      <label htmlFor={`asig-mision-${asignacion.id}`}>
+                    <div className={ui.campo}>
+                      <label
+                        className={ui.etiqueta}
+                        htmlFor={`asig-mision-${asignacion.id}`}
+                      >
                         ID de la misión
                       </label>
                       <input
                         id={`asig-mision-${asignacion.id}`}
+                        className={ui.input}
                         type="number"
                         min={1}
                         value={misionIdEditada}
                         onChange={(e) => setMisionIdEditada(e.target.value)}
                       />
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => void guardarPatchAsignacion(asignacion.id)}
-                      disabled={ocupado}
-                    >
-                      Actualizar misión (PATCH)
-                    </button>{" "}
-                    <button
-                      type="button"
-                      onClick={() => void guardarPutAsignacion(asignacion.id)}
-                      disabled={ocupado}
-                    >
-                      Reemplazar asignación (PUT)
-                    </button>{" "}
-                    <button
-                      type="button"
-                      onClick={() => setEditandoAsignacionId(null)}
-                      disabled={ocupado}
-                    >
-                      Cancelar
-                    </button>
+                    <div className={ui.fila}>
+                      <button
+                        type="button"
+                        className="boton-primario"
+                        onClick={() => void guardarPatchAsignacion(asignacion.id)}
+                        disabled={ocupado}
+                      >
+                        Actualizar misión (PATCH)
+                      </button>
+                      <button
+                        type="button"
+                        className={ui.botonSecundario}
+                        onClick={() => void guardarPutAsignacion(asignacion.id)}
+                        disabled={ocupado}
+                      >
+                        Reemplazar asignación (PUT)
+                      </button>
+                      <button
+                        type="button"
+                        className={ui.botonSecundario}
+                        onClick={() => setEditandoAsignacionId(null)}
+                        disabled={ocupado}
+                      >
+                        Cancelar
+                      </button>
+                    </div>
                   </div>
                 )}
               </li>
@@ -770,9 +850,12 @@ export function GestorEquipos() {
         )}
 
         {asignacionDetalle && (
-          <article aria-label="Detalle de la asignación consultada">
+          <article
+            className={`${ui.panelElevado} ${ui.bloque}`}
+            aria-label="Detalle de la asignación consultada"
+          >
             <h3>Detalle consultado · Asignación #{asignacionDetalle.id}</h3>
-            <p>
+            <p className={ui.textoSuave}>
               Equipo #{asignacionDetalle.equipoId} · Misión #
               {asignacionDetalle.misionId} · Usuario #
               {asignacionDetalle.usuarioId}
@@ -781,23 +864,31 @@ export function GestorEquipos() {
         )}
       </section>
 
-      <section aria-labelledby="titulo-importar-seleccion">
+      <section
+        className={`superficie ${ui.bloque}`}
+        aria-labelledby="titulo-importar-seleccion"
+      >
         <h2 id="titulo-importar-seleccion">Importar selección de héroes</h2>
-        <p>
+        <p className={ui.textoSuave}>
           Pega un arreglo JSON externo de IDs. Se valida con{" "}
           <code>normalizarIds</code> para conservar solo enteros positivos
           únicos sin ocultar errores del formulario de guardado.
         </p>
-        <form onSubmit={importarSeleccionJson}>
-          <label htmlFor="seleccion-json">Selección JSON de IDs</label>
-          <input
-            id="seleccion-json"
-            type="text"
-            value={seleccionJson}
-            onChange={(e) => setSeleccionJson(e.target.value)}
-            placeholder='Ej. [2, "2", 0, -3, 1.5, true, 2, 9]'
-          />
-          <button type="submit" disabled={ocupado}>
+        <form className={ui.formulario} onSubmit={importarSeleccionJson}>
+          <div className={ui.campo}>
+            <label className={ui.etiqueta} htmlFor="seleccion-json">
+              Selección JSON de IDs
+            </label>
+            <input
+              id="seleccion-json"
+              className={ui.input}
+              type="text"
+              value={seleccionJson}
+              onChange={(e) => setSeleccionJson(e.target.value)}
+              placeholder='Ej. [2, "2", 0, -3, 1.5, true, 2, 9]'
+            />
+          </div>
+          <button type="submit" className="boton-primario" disabled={ocupado}>
             Importar selección
           </button>
         </form>

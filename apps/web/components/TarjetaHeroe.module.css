@@ -1,0 +1,92 @@
+/* Estilos propios de la tarjeta. Solo tokens: sin colores, px de texto ni espacios a mano. */
+.tarjeta {
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-lg);
+  overflow: hidden;
+  transition:
+    transform var(--duracion-media) var(--curva-nexo),
+    border-color var(--duracion-media) var(--curva-nexo),
+    box-shadow var(--duracion-media) var(--curva-nexo);
+}
+
+.tarjeta:hover {
+  border-color: var(--color-borde-fuerte);
+  transform: translateY(-3px);
+  box-shadow: var(--sombra-elevada);
+}
+
+.seleccionada {
+  background: var(--color-superficie-activa);
+  border-color: var(--color-acento);
+}
+
+.retrato {
+  aspect-ratio: 1;
+  background-repeat: no-repeat;
+  background-color: var(--color-fondo-profundo);
+}
+
+.cuerpo {
+  padding: var(--espacio-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+}
+
+.rol {
+  font-size: var(--texto-xs);
+  letter-spacing: var(--interletra-etiqueta);
+  text-transform: uppercase;
+  color: var(--color-texto-suave);
+}
+
+.nombre {
+  font-family: var(--fuente-titulo);
+  font-size: var(--texto-lg);
+  line-height: var(--altura-linea-titulo);
+  letter-spacing: var(--interletra-titulo);
+  color: var(--color-texto);
+  margin: var(--espacio-1) 0 var(--espacio-4);
+}
+
+.nombre a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.nombre a:hover {
+  color: var(--color-acento);
+}
+
+.coste {
+  margin: 0 0 var(--espacio-3);
+  font-size: var(--texto-sm);
+  color: var(--color-texto-suave);
+}
+
+.botonSecundario {
+  background: transparent;
+  color: var(--color-texto);
+  border: 1px solid var(--color-borde-fuerte);
+  border-radius: var(--radio-md);
+  padding: var(--espacio-3) var(--espacio-5);
+  font-family: var(--fuente-texto);
+  font-size: var(--texto-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color var(--duracion-rapida) var(--curva-nexo),
+    background var(--duracion-rapida) var(--curva-nexo);
+}
+
+.botonSecundario:hover {
+  border-color: var(--color-acento);
+  background: var(--color-superficie-elevada);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tarjeta:hover {
+    transform: none;
+  }
+}

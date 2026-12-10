@@ -8,6 +8,7 @@ import {
   obtenerPaginaCatalogoCacheada,
 } from "@/lib/cacheCatalogo";
 import { FiltrosCatalogo } from "./FiltrosCatalogo";
+import ui from "./Interfaz.module.css";
 
 type Props = {
   paginaInicial: number;
@@ -64,27 +65,30 @@ export function CatalogoPaginado({ paginaInicial, datosIniciales }: Props) {
 
   return (
     <section aria-label="Catálogo paginado de héroes">
-      <nav aria-label="Paginación del catálogo">
+      <nav className={ui.paginacion} aria-label="Paginación del catálogo">
         <button
           type="button"
+          className={ui.botonSecundario}
           onClick={() => void cargarPagina(paginaActual - 1)}
           disabled={cargando || !datos.previous}
         >
           Anterior
-        </button>{" "}
-        <span>
+        </button>
+        <span className={ui.textoSuave}>
           Página {paginaActual} de {totalPaginas} · {datos.count} héroes en
           total
-        </span>{" "}
+        </span>
         <button
           type="button"
+          className={ui.botonSecundario}
           onClick={() => void cargarPagina(paginaActual + 1)}
           disabled={cargando || !datos.next}
         >
           Siguiente
-        </button>{" "}
+        </button>
         <button
           type="button"
+          className={ui.botonSecundario}
           onClick={() => void cargarPagina(paginaActual, true)}
           disabled={cargando}
         >
@@ -93,22 +97,23 @@ export function CatalogoPaginado({ paginaInicial, datosIniciales }: Props) {
       </nav>
 
       {ultimaLecturaMs !== null && !cargando && !error && (
-        <p role="status">
+        <p className={ui.textoSuave} role="status">
           Página {paginaActual} lista en {ultimaLecturaMs} ms
         </p>
       )}
 
       {cargando && (
-        <p role="status">
+        <p className={ui.textoSuave} role="status">
           Cargando página {paginaPendiente ?? paginaActual}…
         </p>
       )}
 
       {error && (
-        <div role="alert">
+        <div className={ui.alerta} role="alert">
           <p>{error}</p>
           <button
             type="button"
+            className={ui.botonSecundario}
             onClick={() =>
               void cargarPagina(paginaPendiente ?? paginaActual, true)
             }
