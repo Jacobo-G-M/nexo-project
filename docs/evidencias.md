@@ -414,10 +414,23 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 
 ## Módulo 4 · Reactividad y signals
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** implementar `crearPresupuesto(limite)` en `labs/signals/src/presupuesto.ts` devolviendo `{ costes, disponible, añadir, retirar }` con `costes = signal<number[]>([])`, `disponible = computed(...)` calculando `limite` menos la suma de `costes`, `añadir(coste)` y `retirar(indice)` sin mutar el arreglo anterior y creando instancias independientes en cada llamada; montar el laboratorio Vite + React + TypeScript en `labs/signals` con `@preact/signals-core` y `@preact/signals-react`, mostrar `disponible.value` usando `useSignals()` con controles de reclutar/retirar sin `useEffect`, y comparar el enfoque con el `Context` del proyecto.
+
+**Dónde:**
+- `labs/signals/src/presupuesto.ts`, líneas 1-19 → `crearPresupuesto(limite)` crea `costes = signal<number[]>([])` y `disponible = computed(...)` dentro de la fábrica, e implementa `añadir(coste)` (`[...costes.value, coste]`) y `retirar(indice)` (`filter((_, i) => i !== indice)` validando límites) sin mutar arreglos.
+- `labs/signals/src/App.tsx`, líneas 1-104 → conecta `presupuestoMision` mediante `useSignals()` de `@preact/signals-react/runtime` en `PanelSaldo` (lee `disponible.value` sin `useEffect` ni `useState`), `ListaCostes` (botón `Retirar` por posición) y la lista de candidatos (`Reclutar`).
+- `labs/signals/package.json`, líneas 1-27 → declara `@preact/signals-core` (`^1.14.5`) y `@preact/signals-react` (`^3.12.0`).
+- `eslint.config.js`, líneas 10-18 y `.prettierignore`, líneas 1-8 → aíslan `labs/signals/**` del tooling de la raíz porque el laboratorio cuenta con su propia configuración (`oxlint` + `tsc -b` + Vite).
+- `tests/presupuesto.test.ts`, líneas 1-75 → 5 pruebas en Vitest verificando `disponible.value` (`100 → 45 → 70`), inmutabilidad de arrays, notificaciones con `disponible.subscribe(...)`, independencia entre dos instancias e índices fuera de rango.
+
+**Cómo se comprueba:**
+- Pruebas del editor del taller en el navegador (`labs/signals/src/presupuesto.ts`) → aprobadas (saldo derivado tras añadir/retirar, notificación de cambios y arrays sin mutar, y dos presupuestos independientes).
+- `npx vitest run tests/presupuesto.test.ts` → 5 de 5 casos en verde (261 ms).
+- Suite acumulada (`npm test`) → `Test Files 19 passed (19)`, `Tests 152 passed (152)` en 1.45 s.
+- `labs/signals`: `npm run lint` (`oxlint`) → `Found 0 warnings and 0 errors` (27 ms); `npm run build` (`tsc -b && vite build`) → `22 modules transformed` en 175 ms.
+- Raíz: `npm run lint` (0 errores/warnings), `npm run format:check` (`All matched files use Prettier code style!`), `npm run typecheck` (exit 0) y `npm run build` (`127 modules transformed`, 194 ms).
+
+**Decisión propia:** implementé `crearPresupuesto` como fábrica con las señales encapsuladas localmente (evitando estado global acoplado) y protegí `retirar(indice)` frente a índices fuera de rango para no disparar notificaciones innecesarias; en `App.tsx` dividí la vista en `PanelSaldo` y `ListaCostes` con `useSignals()` para evidenciar la diferencia frente a `EquipoContext` de la app principal: con `Context` + `useReducer`, cualquier cambio de estado re-renderiza a todos los consumidores del proveedor (aunque el flujo es predecible y explícito para acciones de dominio), mientras que con Signals el estado derivado `disponible` se recalcula automáticamente por dependencias finas sin `useEffect` ni proveedores envolventes. Commit `c266cf5`.
 
 ## Módulo 6 · WebAssembly
 
