@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useSesion } from "../context/sesion";
 import { useEquipo } from "../context/equipo";
+import ui from "./Interfaz.module.css";
 
 const enlaces = [
   { href: "/", texto: "Campaña" },
@@ -61,10 +62,11 @@ export function Cabecera() {
             {saliendo ? "Saliendo…" : "Salir"}
           </button>
           {errorSalida && (
-            <div role="alert">
-              <span>{errorSalida}</span>{" "}
+            <div className={ui.alerta} role="alert">
+              <span>{errorSalida}</span>
               <button
                 type="button"
+                className={ui.botonSecundario}
                 onClick={() => void manejarSalir()}
                 disabled={saliendo}
               >

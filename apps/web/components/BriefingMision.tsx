@@ -34,7 +34,7 @@ export function BriefingMision({
       setError(
         err instanceof Error
           ? err.message
-          : "No se pudo consultar el briefing por GraphQL"
+          : "No se pudo consultar el briefing de la misión"
       );
     } finally {
       setCargando(false);
@@ -58,13 +58,13 @@ export function BriefingMision({
     <section className={ui.bloque} aria-label="Detalle de la misión">
       {cargando && (
         <p className={ui.textoSuave} role="status">
-          Consultando briefing por GraphQL…
+          Consultando briefing de la misión…
         </p>
       )}
 
       {error && (
         <div className={ui.alerta} role="alert">
-          <p>Error GraphQL: {error}</p>
+          <p>{error}</p>
           <button
             type="button"
             className={ui.botonSecundario}

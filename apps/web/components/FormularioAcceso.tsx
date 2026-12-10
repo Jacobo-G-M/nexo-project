@@ -85,7 +85,7 @@ export function FormularioAcceso() {
       const usuario = await verificarSesion();
       if (usuario) {
         setEstadoMe(
-          `Sesión verificada en /auth/me: ${usuario.usuario} (rol: ${usuario.rol}).`
+          `Sesión verificada: ${usuario.usuario} (rol: ${usuario.rol}).`
         );
       }
     } catch (err) {

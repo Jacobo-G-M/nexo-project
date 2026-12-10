@@ -21,10 +21,15 @@
   margin: var(--espacio-5) 0;
 }
 
+.barraFiltros > a {
+  padding: var(--espacio-3) 0;
+}
+
 .campo {
   display: flex;
   flex-direction: column;
   gap: var(--espacio-1);
+  min-width: 0;
 }
 
 .etiqueta {
@@ -40,6 +45,16 @@
   padding: var(--espacio-3) var(--espacio-4);
   font-family: var(--fuente-texto);
   font-size: var(--texto-sm);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.campo > .input {
+  width: 100%;
+}
+
+.fila > .input {
+  flex: 1 1 10rem;
 }
 
 .paginacion {
@@ -83,6 +98,13 @@
   display: flex;
   flex-direction: column;
   gap: var(--espacio-4);
+  min-width: 0;
+}
+
+.panelElevado h2,
+.panelElevado h3,
+.panelElevado p {
+  margin: 0;
 }
 
 .formulario {
@@ -99,6 +121,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--espacio-3);
+  min-width: 0;
 }
 
 .alerta {
@@ -107,6 +130,14 @@
   border-radius: var(--radio-md);
   padding: var(--espacio-4);
   color: var(--color-texto-peligro);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espacio-3);
+}
+
+.alerta p {
+  margin: 0;
 }
 
 .errorCampo {
@@ -121,6 +152,14 @@
   border-radius: var(--radio-md);
   padding: var(--espacio-4);
   color: var(--color-texto);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espacio-3);
+}
+
+.estado p {
+  margin: 0;
 }
 
 .textoSuave {
@@ -175,6 +214,18 @@
   max-width: 36rem;
   box-shadow: var(--sombra-dialogo);
   overscroll-behavior: contain;
+}
+
+.dialogo[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+}
+
+.dialogo h1,
+.dialogo h2,
+.dialogo p {
+  margin: 0;
 }
 
 .dialogo::backdrop {
@@ -242,6 +293,36 @@
   align-items: flex-start;
   gap: var(--espacio-4);
   margin-bottom: var(--espacio-7);
+}
+
+.portada h1,
+.portada p {
+  margin: 0;
+}
+
+.detalleHeroe {
+  display: grid;
+  grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr);
+  gap: var(--espacio-6);
+  align-items: start;
+}
+
+.detalleHeroe h1,
+.detalleHeroe h2,
+.detalleHeroe p {
+  margin: 0;
+}
+
+.detalleInfo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+}
+
+@media (max-width: 720px) {
+  .detalleHeroe {
+    grid-template-columns: 1fr;
+  }
 }
 
 .estadisticas {

@@ -1,4 +1,8 @@
 /* Maquetación compartida de apps/web usando exclusivamente tokens de packages/estilos. */
+:root {
+  color-scheme: dark;
+}
+
 .pagina {
   max-width: var(--ancho-maximo);
   margin: 0 auto;
@@ -72,6 +76,15 @@
 a.boton-primario {
   display: inline-block;
   text-decoration: none;
+}
+
+.boton-primario:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.boton-primario:disabled:hover {
+  background: var(--color-acento);
 }
 
 @media (max-width: 900px) {

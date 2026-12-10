@@ -48,7 +48,7 @@ export default async function ExpedienteHeroe({ params }: Props) {
       <Link className={ui.enlaceAcento} href="/catalogo">
         ← Volver al catálogo
       </Link>
-      <article className={`superficie ${ui.bloque}`}>
+      <article className={`superficie ${ui.bloque} ${ui.detalleHeroe}`}>
         {heroe.arte && (
           <div
             className={ui.retratoDetalle}
@@ -61,25 +61,27 @@ export default async function ExpedienteHeroe({ params }: Props) {
             }}
           />
         )}
-        <p className={`kicker ${ui.bloque}`}>{heroe.rol}</p>
-        <h1>{heroe.nombre}</h1>
-        <p className={ui.textoSuave}>{heroe.coste} créditos</p>
-        {heroe.poder && <p>Poder: {heroe.poder}</p>}
-        {heroe.descripcion && (
-          <p className={ui.textoSuave}>{heroe.descripcion}</p>
-        )}
+        <div className={ui.detalleInfo}>
+          <p className="kicker">{heroe.rol}</p>
+          <h1>{heroe.nombre}</h1>
+          <p className={ui.textoSuave}>{heroe.coste} créditos</p>
+          {heroe.poder && <p>Poder: {heroe.poder}</p>}
+          {heroe.descripcion && (
+            <p className={ui.textoSuave}>{heroe.descripcion}</p>
+          )}
 
-        <section className={ui.bloque} aria-label="Estadísticas del héroe">
-          <h2>Estadísticas</h2>
-          <dl className={ui.estadisticas}>
-            {Object.entries(estadisticas).map(([nombre, valor]) => (
-              <div key={nombre} className={ui.estadistica}>
-                <dt>{nombre}</dt>
-                <dd>{valor}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
+          <section aria-label="Estadísticas del héroe">
+            <h2>Estadísticas</h2>
+            <dl className={ui.estadisticas}>
+              {Object.entries(estadisticas).map(([nombre, valor]) => (
+                <div key={nombre} className={ui.estadistica}>
+                  <dt>{nombre}</dt>
+                  <dd>{valor}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        </div>
       </article>
     </main>
   );

@@ -235,7 +235,7 @@ export function GestorEquipos() {
       setEditandoEquipoId(null);
       if (equipoDetalle?.id === id) setEquipoDetalle(actualizado);
       setEstadoOperacion(
-        `Equipo #${actualizado.id} actualizado con PATCH (${actualizado.nombre}).`
+        `Equipo #${actualizado.id} actualizado (${actualizado.nombre}).`
       );
     } catch (err) {
       registrarErrorOperacion(err, "No se pudo actualizar el equipo");
@@ -250,7 +250,7 @@ export function GestorEquipos() {
     const integrantes = parsearIntegrantes(integrantesEditados);
     if (!nombreLimpio || !integrantes) {
       setErrorOperacion(
-        "PUT requiere nombre e IDs de integrantes válidos separados por coma."
+        "Indica un nombre e IDs de integrantes válidos separados por coma."
       );
       return;
     }
@@ -267,7 +267,7 @@ export function GestorEquipos() {
       setEditandoEquipoId(null);
       if (equipoDetalle?.id === id) setEquipoDetalle(reemplazado);
       setEstadoOperacion(
-        `Equipo #${reemplazado.id} reemplazado con PUT (${reemplazado.nombre}).`
+        `Equipo #${reemplazado.id} reemplazado (${reemplazado.nombre}).`
       );
     } catch (err) {
       registrarErrorOperacion(err, "No se pudo reemplazar el equipo");
@@ -286,7 +286,7 @@ export function GestorEquipos() {
       await recargarAhora(tokenActivo);
       if (equipoDetalle?.id === id) setEquipoDetalle(null);
       if (editandoEquipoId === id) setEditandoEquipoId(null);
-      setEstadoOperacion(`Equipo #${id} eliminado (204 No Content).`);
+      setEstadoOperacion(`Equipo #${id} eliminado.`);
     } catch (err) {
       registrarErrorOperacion(err, "No se pudo eliminar el equipo");
     } finally {
@@ -356,7 +356,7 @@ export function GestorEquipos() {
     if (!tokenActivo) return;
     const misionId = Number(misionIdEditada);
     if (!Number.isInteger(misionId) || misionId <= 0) {
-      setErrorOperacion("Indica un ID de misión válido para PATCH.");
+      setErrorOperacion("Indica un ID de misión válido.");
       return;
     }
 
@@ -371,7 +371,7 @@ export function GestorEquipos() {
       setEditandoAsignacionId(null);
       if (asignacionDetalle?.id === id) setAsignacionDetalle(actualizada);
       setEstadoOperacion(
-        `Asignación #${actualizada.id} actualizada con PATCH (misión #${actualizada.misionId}).`
+        `Asignación #${actualizada.id} actualizada (misión #${actualizada.misionId}).`
       );
     } catch (err) {
       registrarErrorOperacion(err, "No se pudo actualizar la asignación");
@@ -391,7 +391,7 @@ export function GestorEquipos() {
       misionId <= 0
     ) {
       setErrorOperacion(
-        "PUT requiere IDs de equipo y misión válidos para la asignación."
+        "Indica IDs de equipo y misión válidos para la asignación."
       );
       return;
     }
@@ -408,7 +408,7 @@ export function GestorEquipos() {
       setEditandoAsignacionId(null);
       if (asignacionDetalle?.id === id) setAsignacionDetalle(reemplazada);
       setEstadoOperacion(
-        `Asignación #${reemplazada.id} reemplazada con PUT (equipo #${reemplazada.equipoId} → misión #${reemplazada.misionId}).`
+        `Asignación #${reemplazada.id} reemplazada (equipo #${reemplazada.equipoId} → misión #${reemplazada.misionId}).`
       );
     } catch (err) {
       registrarErrorOperacion(err, "No se pudo reemplazar la asignación");
@@ -427,7 +427,7 @@ export function GestorEquipos() {
       await recargarAhora(tokenActivo);
       if (asignacionDetalle?.id === id) setAsignacionDetalle(null);
       if (editandoAsignacionId === id) setEditandoAsignacionId(null);
-      setEstadoOperacion(`Asignación #${id} eliminada (204 No Content).`);
+      setEstadoOperacion(`Asignación #${id} eliminada.`);
     } catch (err) {
       registrarErrorOperacion(err, "No se pudo eliminar la asignación");
     } finally {
@@ -584,7 +584,7 @@ export function GestorEquipos() {
                         className={ui.etiqueta}
                         htmlFor={`editar-integrantes-${equipo.id}`}
                       >
-                        Integrantes (IDs separados por coma, para PUT)
+                        Integrantes (IDs separados por coma)
                       </label>
                       <input
                         id={`editar-integrantes-${equipo.id}`}
@@ -608,7 +608,7 @@ export function GestorEquipos() {
                         onClick={() => void guardarPutEquipo(equipo.id)}
                         disabled={ocupado}
                       >
-                        Reemplazar equipo (PUT)
+                        Reemplazar equipo
                       </button>
                       <button
                         type="button"
@@ -736,7 +736,7 @@ export function GestorEquipos() {
                         className={ui.etiqueta}
                         htmlFor={`asig-equipo-${asignacion.id}`}
                       >
-                        ID del equipo (para PUT)
+                        ID del equipo
                       </label>
                       <input
                         id={`asig-equipo-${asignacion.id}`}
@@ -770,7 +770,7 @@ export function GestorEquipos() {
                         onClick={() => void guardarPatchAsignacion(asignacion.id)}
                         disabled={ocupado}
                       >
-                        Actualizar misión (PATCH)
+                        Actualizar misión
                       </button>
                       <button
                         type="button"
@@ -778,7 +778,7 @@ export function GestorEquipos() {
                         onClick={() => void guardarPutAsignacion(asignacion.id)}
                         disabled={ocupado}
                       >
-                        Reemplazar asignación (PUT)
+                        Reemplazar asignación
                       </button>
                       <button
                         type="button"
@@ -817,9 +817,8 @@ export function GestorEquipos() {
       >
         <h2 id="titulo-importar-seleccion">Importar selección de héroes</h2>
         <p className={ui.textoSuave}>
-          Pega un arreglo JSON externo de IDs. Se valida con{" "}
-          <code>normalizarIds</code> para conservar solo enteros positivos
-          únicos sin ocultar errores del formulario de guardado.
+          Pega una lista JSON de IDs de héroes para cargarla directamente en la
+          formación (solo se conservan enteros positivos únicos).
         </p>
         <form className={ui.formulario} onSubmit={importarSeleccionJson}>
           <div className={ui.campo}>

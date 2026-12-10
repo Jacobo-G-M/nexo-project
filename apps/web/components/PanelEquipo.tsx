@@ -351,7 +351,7 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
 
       {isSubmitting && (
         <p className={ui.textoSuave} role="status">
-          Guardando equipo en la API…
+          Guardando equipo…
         </p>
       )}
 
@@ -392,7 +392,7 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
 
       {errorAsignacion && (
         <div className={ui.alerta} role="alert">
-          <p>Error GraphQL: {errorAsignacion}</p>
+          <p>{errorAsignacion}</p>
           <button
             type="button"
             className={ui.botonSecundario}
@@ -407,7 +407,7 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
       {asignacionCreada && (
         <div className={ui.estado} role="status">
           <p>
-            Asignación #{asignacionCreada.id} creada por GraphQL (equipo #
+            Asignación #{asignacionCreada.id} creada (equipo #
             {asignacionCreada.equipoId} → misión #{asignacionCreada.misionId}).
           </p>
         </div>
