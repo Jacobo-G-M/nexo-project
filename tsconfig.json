@@ -10,5 +10,5 @@
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["labs/vite/src", "packages/dominio"]
+  "include": ["labs/vite/src", "packages/dominio", "packages/estilos"]
 }
