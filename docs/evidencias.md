@@ -513,10 +513,23 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 
 ## Módulo 6 · Despliegue en producción
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** implementar `comprobarPublicacion(frontend, api)` en `scripts/comprobarPublicacion.ts` consultando `GET {frontend}/catalogo` y `GET {api}/salud` sin duplicar barras finales, devolviendo `{ lista, frontend, api }` donde `null` indica error de red sin impedir la otra consulta y `lista` es `true` solo si ambas responden `200`; preparar la publicación de `apps/web` en Vercel (`Root Directory: apps/web`, `Install Command: npm install --prefix ../.. && npm install`, `NEXT_PUBLIC_NEXO_API`) y registrar URL HTTPS, commit, verificación y ensayo de rollback en `docs/despliegue.md`.
+
+**Dónde:**
+- `scripts/comprobarPublicacion.ts`, líneas 1-31 → `limpiarBarraFinal`, `consultarEstado` (envuelve `fetch` en `try / catch` devolviendo `respuesta.status` o `null`) y `comprobarPublicacion(frontend, api)` ejecutando ambas consultas en paralelo con `Promise.all`.
+- `scripts/verificar.ts`, líneas 1-21 → script CLI ejecutable con Node (`node scripts/verificar.ts <URL_FRONTEND> [URL_API_V2]`) que invoca `comprobarPublicacion`, imprime el JSON y retorna código de salida `0` (`lista: true`) o `1` (`lista: false`).
+- `docs/despliegue.md`, líneas 1-75 → documenta la configuración exacta de Vercel según `/guias/nexo-publicar-estudiante.md`, los resultados del ensayo previo local en producción (`next build` + `next start`), el procedimiento de rollback (*Promote to Production* / *Instant Rollback*) y la plantilla para registrar la URL HTTPS final y el ensayo de rollback al publicar.
+- `tests/comprobarPublicacion.test.ts`, líneas 1-82 → 5 pruebas unitarias en Vitest (`200/200` con barras finales múltiples, `200/503`, red fallida en frontend + API `200`, frontend `200` + red fallida en API, y `404/200`).
+
+**Cómo se comprueba:**
+- Pruebas del editor del taller en el navegador (`scripts/comprobarPublicacion.ts`) → aprobadas (consulta ambas URLs sin duplicar barras, `200/200` produce `lista: true`, `404` o red produce `lista: false` conservando la otra respuesta).
+- `npx vitest run tests/comprobarPublicacion.test.ts` → 5 de 5 casos en verde (267 ms).
+- Ejecución real con Node contra `apps/web` en producción (`npm run build` + `npm start`) y la API docente v2 (`node scripts/verificar.ts "http://127.0.0.1:3056/" "https://frontend-ucaldas-yanethm.fly.dev/api/nexo/v2/"`) → `{ "lista": true, "frontend": 200, "api": 200 }` (`exit 0`), más `GET /heroes/3` (`200`) y `GET /formacion/1` (`200`).
+- Suite acumulada (`npm test`) → `Test Files 24 passed (24)`, `Tests 180 passed (180)` en 1.53 s.
+- Raíz: `npm run lint` (0 errores/warnings), `npm run format:check` (`All matched files use Prettier code style!`), `npm run typecheck` (exit 0) y `npm run build` (`128 modules transformed`, 143 ms).
+- *Pendiente al publicar en Vercel:* conectar el repositorio en Vercel con la configuración de `docs/despliegue.md`, ejecutar `node scripts/verificar.ts <URL_VERCEL>` + Playwright E2E + ensayo de rollback, y completar la sección 3 y 4 de `docs/despliegue.md`.
+
+**Decisión propia:** separé la función pura `comprobarPublicacion` en `scripts/comprobarPublicacion.ts` del punto de entrada CLI `scripts/verificar.ts` para poder probarla en Vitest sin efectos secundarios y ejecutarla directamente en Node (`node scripts/verificar.ts`) sin depender de CORS del navegador ni de `tsx`; además cada consulta usa su propio `try / catch` dentro de `Promise.all` para diagnosticar siempre ambos extremos aunque uno esté caído, y probé el flujo completo en vivo contra `next start` y `/api/nexo/v2/salud` antes de la publicación en Vercel. Commit `6b93792`.
 
 ## Módulo 6 · Profesionalización frontend
 
