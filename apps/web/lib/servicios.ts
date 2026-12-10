@@ -1,10 +1,14 @@
 import type { Heroe } from "../../../packages/dominio/tipos";
 import { API_NEXO } from "./config";
+import {
+  crearEquipo,
+  leerErrorApi,
+  type EntradaEquipo,
+  type Equipo,
+  type ErrorHttp,
+} from "./operaciones";
 
-export type EntradaEquipo = {
-  nombre: string;
-  integrantes: number[];
-};
+export { crearEquipo, type EntradaEquipo, type Equipo, type ErrorHttp };
 
 export type Pagina<T> = {
   count: number;
@@ -13,64 +17,10 @@ export type Pagina<T> = {
   results: T[];
 };
 
-export type Equipo = {
-  id: number;
-  usuarioId: number;
-  nombre: string;
-  integrantes: number[];
-  coste: number;
-  potencia: number;
-  roles: string[];
-};
-
-export type ErrorHttp = Error & {
-  status?: number;
-  codigo?: string;
-};
-
 const BASE = API_NEXO.replace(/\/+$/, "");
 
-async function leerErrorApi(respuesta: Response): Promise<{
-  mensaje: string;
-  codigo?: string;
-}> {
-  try {
-    const datos: unknown = await respuesta.json();
-    if (datos && typeof datos === "object") {
-      const cuerpo = datos as Record<string, unknown>;
-      if (cuerpo.error && typeof cuerpo.error === "object") {
-        const err = cuerpo.error as Record<string, unknown>;
-        const mensaje =
-          typeof err.mensaje === "string" && err.mensaje
-            ? err.mensaje
-            : typeof err.message === "string" && err.message
-              ? err.message
-              : undefined;
-        const codigo = typeof err.codigo === "string" ? err.codigo : undefined;
-        if (mensaje) return { mensaje, codigo };
-      }
-
-      const mensajePlano =
-        typeof cuerpo.mensaje === "string" && cuerpo.mensaje
-          ? cuerpo.mensaje
-          : typeof cuerpo.message === "string" && cuerpo.message
-            ? cuerpo.message
-            : typeof cuerpo.error === "string" && cuerpo.error
-              ? cuerpo.error
-              : undefined;
-      if (mensajePlano) return { mensaje: mensajePlano };
-    }
-  } catch {
-    // Si el cuerpo de error no es JSON válido, se usa el mensaje HTTP genérico.
-  }
-
-  return { mensaje: `Error HTTP ${respuesta.status}` };
-}
-
-async function pedirJSON<T>(ruta: string, init?: RequestInit): Promise<T> {
-  const respuesta = init
-    ? await fetch(`${BASE}${ruta}`, init)
-    : await fetch(`${BASE}${ruta}`);
+async function pedirPublicoJSON<T>(ruta: string): Promise<T> {
+  const respuesta = await fetch(`${BASE}${ruta}`);
 
   if (!respuesta.ok) {
     const { mensaje, codigo } = await leerErrorApi(respuesta);
@@ -96,7 +46,7 @@ async function pedirJSON<T>(ruta: string, init?: RequestInit): Promise<T> {
 }
 
 export async function obtenerHeroes(pagina: number): Promise<Pagina<Heroe>> {
-  const datos = await pedirJSON<Partial<Pagina<Heroe>>>(
+  const datos = await pedirPublicoJSON<Partial<Pagina<Heroe>>>(
     `/heroes?pagina=${pagina}`
   );
   if (
@@ -116,23 +66,9 @@ export async function obtenerHeroes(pagina: number): Promise<Pagina<Heroe>> {
 }
 
 export async function obtenerHeroe(id: number): Promise<Heroe> {
-  const datos = await pedirJSON<Heroe>(`/heroes/${id}`);
+  const datos = await pedirPublicoJSON<Heroe>(`/heroes/${id}`);
   if (typeof datos.id !== "number" || typeof datos.nombre !== "string") {
     throw new Error("Respuesta inválida");
   }
   return datos;
-}
-
-export async function crearEquipo(
-  token: string,
-  datos: EntradaEquipo
-): Promise<Equipo> {
-  return pedirJSON<Equipo>("/equipos", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify(datos),
-  });
 }

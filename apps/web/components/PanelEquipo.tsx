@@ -6,6 +6,7 @@ import { resumirEquipo } from "../../../packages/dominio/resumir";
 import { useEquipo } from "../context/equipo";
 import { useSesion } from "../context/sesion";
 import { crearEquipo, type Equipo, type ErrorHttp } from "@/lib/equipos";
+import { crearAsignacion, type Asignacion } from "@/lib/asignaciones";
 import { Pendiente } from "./Pendiente";
 
 type Props = {
@@ -26,6 +27,12 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [equipoGuardado, setEquipoGuardado] = useState<Equipo | null>(null);
 
+  const [asignando, setAsignando] = useState(false);
+  const [errorAsignacion, setErrorAsignacion] = useState<string | null>(null);
+  const [asignacionCreada, setAsignacionCreada] = useState<Asignacion | null>(
+    null
+  );
+
   const integrantes = ids
     .map((id) => heroes.find((heroe) => heroe.id === id))
     .filter((heroe): heroe is Heroe => Boolean(heroe));
@@ -43,6 +50,8 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
     setCargando(true);
     setError(null);
     setEquipoGuardado(null);
+    setAsignacionCreada(null);
+    setErrorAsignacion(null);
 
     try {
       const creado = await crearEquipo(tokenActivo, {
@@ -61,6 +70,33 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
       );
     } finally {
       setCargando(false);
+    }
+  }
+
+  async function asignarEquipoAMision() {
+    if (!equipoGuardado) return;
+    const tokenActivo = sesion?.token ?? tokenManual.trim();
+    setAsignando(true);
+    setErrorAsignacion(null);
+    setAsignacionCreada(null);
+
+    try {
+      const creada = await crearAsignacion(tokenActivo, {
+        equipoId: equipoGuardado.id,
+        misionId,
+      });
+      setAsignacionCreada(creada);
+    } catch (err) {
+      const errorHttp = err as ErrorHttp;
+      const prefijo =
+        typeof errorHttp.status === "number"
+          ? `Error ${errorHttp.status}: `
+          : "";
+      setErrorAsignacion(
+        `${prefijo}${errorHttp instanceof Error ? errorHttp.message : "No se pudo asignar el equipo"}`
+      );
+    } finally {
+      setAsignando(false);
     }
   }
 
@@ -183,13 +219,40 @@ export function PanelEquipo({ misionId, heroes = [] }: Props) {
             Coste: {equipoGuardado.coste} créditos · Potencia:{" "}
             {equipoGuardado.potencia}
           </p>
+          <button
+            type="button"
+            onClick={() => void asignarEquipoAMision()}
+            disabled={asignando}
+          >
+            {asignando ? "Asignando…" : `Asignar a misión ${misionId}`}
+          </button>
         </div>
       )}
 
-      <Pendiente pasos={[20, 21, 22]} titulo="Validación avanzada y asignación">
+      {errorAsignacion && (
+        <div role="alert">
+          <p>{errorAsignacion}</p>
+          <button
+            type="button"
+            onClick={() => void asignarEquipoAMision()}
+            disabled={asignando}
+          >
+            Reintentar asignación
+          </button>
+        </div>
+      )}
+
+      {asignacionCreada && (
+        <p role="status">
+          Asignación #{asignacionCreada.id} creada para la misión #
+          {asignacionCreada.misionId}.
+        </p>
+      )}
+
+      <Pendiente pasos={[20, 21, 22]} titulo="Validación avanzada y GraphQL">
         En pasos siguientes: validación declarativa del formulario (paso 20),
-        validar la respuesta con interpretarEquipo (paso 21) y asignar el equipo
-        a la misión con asignarEquipo por GraphQL (paso 22).
+        validar la respuesta con interpretarEquipo (paso 21) y asignar por
+        GraphQL con asignarEquipo (paso 22).
       </Pendiente>
     </aside>
   );
