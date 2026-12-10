@@ -496,10 +496,20 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 
 ## Módulo 6 · CI/CD y DevOps
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** escribir el workflow `.github/workflows/ci.yml` con eventos `push` y `pull_request`, job `verificar` en `ubuntu-latest`, acciones `actions/checkout` y `actions/setup-node` con versión explícita (Node 22 o superior compatible), y los pasos separados en orden estricto sin ignorar errores: `npm ci`, `npm run lint`, `npm run typecheck`, `npm test -- --run` y `npm run build`; incluir también la verificación de `apps/web` y `labs/signals`, y conservar al ejecutarlo en GitHub una ejecución roja (fallo que detiene antes de `build`) y una verde con despliegue dependiente de checks.
+
+**Dónde:**
+- `.github/workflows/ci.yml`, líneas 1-99 → declara `name: Calidad`, `on: [push, pull_request]`, `permissions: { contents: read }`, el job `verificar` (Node `22`, `actions/checkout@v4`, `actions/setup-node@v4`, `npm ci`, instalación de subproyectos `--prefix` para pruebas integradas, `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm test -- --run` y `npm run build` sin `continue-on-error`), más los jobs paralelos `verificar-web` (`working-directory: apps/web`) y `verificar-signals` (`working-directory: labs/signals`).
+- `tests/ciWorkflow.test.ts`, líneas 1-51 → 3 pruebas en Vitest que verifican eventos, runner `ubuntu-latest`, versiones explícitas `@v4` y `node-version: 22`, orden exacto de los 5 comandos sin `continue-on-error` ni `|| true`, y la presencia de `verificar-web` y `verificar-signals`.
+
+**Cómo se comprueba:**
+- Pruebas del editor del taller en el navegador (`.github/workflows/ci.yml`) → aprobadas (eventos y job requeridos, checkout y Node antes de instalar, y cinco comandos en orden sin ignorar errores).
+- `npx vitest run tests/ciWorkflow.test.ts` → 3 de 3 casos en verde (250 ms).
+- Ejecución local de la secuencia exacta del job `verificar`: `npm run lint` (exit 0), `npm run format:check` (`All matched files use Prettier code style!`), `npm run typecheck` (exit 0), `npm test -- --run` (`Test Files 23 passed (23)`, `Tests 175 passed (175)` en 1.75 s) y `npm run build` (`128 modules transformed`, 173 ms).
+- Verificación de compatibilidad Linux para `ubuntu-latest`: `package-lock.json` (12 entradas `linux-x64`), `apps/web/package-lock.json` (25) y `labs/signals/package-lock.json` (21), y todos los `engines.node` compatibles con Node `22`.
+- *Pendiente al publicar en GitHub:* subir la rama para disparar GitHub Actions y añadir aquí los enlaces reales a una ejecución roja (p. ej. un test temporalmente fallido que detenga antes de `build`) y la ejecución verde final en `Actions`.
+
+**Decisión propia:** además del job `verificar` exigido en la raíz, añadí `npm ci --prefix apps/web` y `npm ci --prefix labs/signals` antes de `npm test -- --run` porque las suites integradas en `tests/` importan `next/link` y `@preact/signals-core` desde sus subproyectos (sin esto, Vitest fallaría en un runner limpio de GitHub); también separé `verificar-web` y `verificar-signals` en jobs paralelos con caché propio por `package-lock.json` y restringí el token con `permissions: contents: read` por principio de mínimo privilegio. Commit `b9353ac`.
 
 ## Módulo 6 · Despliegue en producción
 
