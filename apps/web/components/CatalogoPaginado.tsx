@@ -2,7 +2,11 @@
 
 import { useState } from "react";
 import type { Heroe } from "../../../packages/dominio/tipos";
-import { obtenerHeroes, type ErrorHttp, type Pagina } from "@/lib/catalogo";
+import type { ErrorHttp, Pagina } from "@/lib/catalogo";
+import {
+  invalidarCacheCatalogo,
+  obtenerPaginaCatalogoCacheada,
+} from "@/lib/cacheCatalogo";
 import { FiltrosCatalogo } from "./FiltrosCatalogo";
 
 type Props = {
@@ -13,29 +17,37 @@ type Props = {
 const HEROES_POR_PAGINA = 6;
 
 // Catálogo paginado en cliente sobre la primera página cargada en el servidor.
-// Llama a obtenerHeroes(pagina) al cambiar de página o recargar, mostrando
-// carga, error, reintento y resultado.
+// Reutiliza obtenerPaginaCatalogoCacheada(pagina) para deduplicar lecturas del
+// catálogo público y ofrece el botón Actualizar que invalida la caché antes de recargar.
 export function CatalogoPaginado({ paginaInicial, datosIniciales }: Props) {
   const [paginaActual, setPaginaActual] = useState(paginaInicial);
   const [datos, setDatos] = useState<Pagina<Heroe>>(datosIniciales);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [paginaPendiente, setPaginaPendiente] = useState<number | null>(null);
+  const [ultimaLecturaMs, setUltimaLecturaMs] = useState<number | null>(null);
 
   const totalPaginas = Math.max(
     1,
     Math.ceil(datos.count / HEROES_POR_PAGINA)
   );
 
-  async function cargarPagina(destino: number) {
+  async function cargarPagina(destino: number, forzarActualizacion = false) {
     setCargando(true);
     setError(null);
     setPaginaPendiente(destino);
+
+    if (forzarActualizacion) {
+      invalidarCacheCatalogo(destino);
+    }
+
+    const inicio = performance.now();
     try {
-      const nuevaPagina = await obtenerHeroes(destino);
+      const nuevaPagina = await obtenerPaginaCatalogoCacheada(destino);
       setDatos(nuevaPagina);
       setPaginaActual(destino);
       setPaginaPendiente(null);
+      setUltimaLecturaMs(Math.round(performance.now() - inicio));
     } catch (err) {
       const errorHttp = err as ErrorHttp;
       const prefijo =
@@ -73,12 +85,18 @@ export function CatalogoPaginado({ paginaInicial, datosIniciales }: Props) {
         </button>{" "}
         <button
           type="button"
-          onClick={() => void cargarPagina(paginaActual)}
+          onClick={() => void cargarPagina(paginaActual, true)}
           disabled={cargando}
         >
-          Recargar página
+          Actualizar
         </button>
       </nav>
+
+      {ultimaLecturaMs !== null && !cargando && !error && (
+        <p role="status">
+          Página {paginaActual} lista en {ultimaLecturaMs} ms
+        </p>
+      )}
 
       {cargando && (
         <p role="status">
@@ -91,7 +109,9 @@ export function CatalogoPaginado({ paginaInicial, datosIniciales }: Props) {
           <p>{error}</p>
           <button
             type="button"
-            onClick={() => void cargarPagina(paginaPendiente ?? paginaActual)}
+            onClick={() =>
+              void cargarPagina(paginaPendiente ?? paginaActual, true)
+            }
             disabled={cargando}
           >
             Reintentar
