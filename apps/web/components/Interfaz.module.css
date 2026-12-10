@@ -201,6 +201,16 @@
     box-shadow var(--duracion-media) var(--curva-nexo);
 }
 
+.tarjetaMision h3,
+.tarjetaMision p {
+  margin: 0;
+}
+
+.tarjetaMision > a {
+  margin-top: auto;
+  text-align: center;
+}
+
 .tarjetaMision:hover {
   border-color: var(--color-borde-fuerte);
   transform: translateY(-3px);

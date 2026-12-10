@@ -1,5 +1,7 @@
 /* Estilos propios de la tarjeta. Solo tokens: sin colores, px de texto ni espacios a mano. */
 .tarjeta {
+  display: flex;
+  flex-direction: column;
   background: var(--color-superficie);
   border: 1px solid var(--color-borde);
   border-radius: var(--radio-lg);
@@ -31,7 +33,12 @@
   padding: var(--espacio-5);
   display: flex;
   flex-direction: column;
+  flex: 1;
   gap: var(--espacio-2);
+}
+
+.cuerpo button {
+  margin-top: auto;
 }
 
 .rol {
