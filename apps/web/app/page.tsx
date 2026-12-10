@@ -76,7 +76,7 @@ export default async function Campana() {
             .
           </p>
         ) : (
-          <div className={ui.cuadricula}>
+          <div className={ui.cuadriculaMisiones}>
             {misiones.map((mision) => {
               const etiqueta = etiquetaMision(mision);
               const lugar =
@@ -91,8 +91,10 @@ export default async function Campana() {
                     {mision.riesgo ? ` · Riesgo ${mision.riesgo}` : ""}
                   </p>
                   <h3>{etiqueta.nombre}</h3>
-                  {mision.descripcion && (
+                  {mision.descripcion ? (
                     <p className={ui.textoSuave}>{mision.descripcion}</p>
+                  ) : (
+                    <span aria-hidden="true" />
                   )}
                   <p className={ui.textoSuave}>
                     Presupuesto: {etiqueta.presupuesto} créditos · Objetivo:{" "}
