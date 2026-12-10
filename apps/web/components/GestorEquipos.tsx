@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
+import { normalizarIds } from "../../../packages/dominio/normalizarIds";
+import { useEquipo } from "../context/equipo";
 import { useSesion } from "../context/sesion";
 import {
   actualizarEquipo,
@@ -52,9 +54,11 @@ function parsearIntegrantes(texto: string): number[] | null {
 // Después de cada escritura (POST, PUT, PATCH, DELETE) vuelve a consultar la API.
 export function GestorEquipos() {
   const { sesion, limpiarSesion } = useSesion();
+  const { despachar } = useEquipo();
   const [tokenEntrada, setTokenEntrada] = useState("");
   const [tokenTemporal, setTokenTemporal] = useState("");
   const tokenActivo = sesion?.token ?? tokenTemporal;
+  const [seleccionJson, setSeleccionJson] = useState("");
 
   const [equipos, setEquipos] = useState<Equipo[]>([]);
   const [asignaciones, setAsignaciones] = useState<Asignacion[]>([]);
@@ -153,6 +157,37 @@ export function GestorEquipos() {
     setEquipos(validados.equipos);
     setAsignaciones(listaAsignaciones);
     setErrorLista(null);
+  }
+
+  function aplicarSeleccionImportada(origen: unknown, etiqueta: string) {
+    const idsValidos = normalizarIds(origen).slice(0, 4);
+    if (idsValidos.length === 0) {
+      setErrorOperacion(
+        `No se encontraron IDs enteros positivos válidos en ${etiqueta}.`
+      );
+      setEstadoOperacion(null);
+      return;
+    }
+
+    despachar({ tipo: "vaciar" });
+    for (const idHeroe of idsValidos) {
+      despachar({ tipo: "añadir", id: idHeroe });
+    }
+    setErrorOperacion(null);
+    setEstadoOperacion(
+      `Selección importada desde ${etiqueta}: [${idsValidos.join(", ")}] cargados en formación.`
+    );
+  }
+
+  function importarSeleccionJson(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    try {
+      const parsed: unknown = JSON.parse(seleccionJson);
+      aplicarSeleccionImportada(parsed, "JSON importado");
+    } catch {
+      setErrorOperacion("El texto pegado no es un JSON válido.");
+      setEstadoOperacion(null);
+    }
   }
 
   function aplicarTokenTemporal(evento: FormEvent<HTMLFormElement>) {
@@ -522,6 +557,18 @@ export function GestorEquipos() {
                   </button>{" "}
                   <button
                     type="button"
+                    onClick={() =>
+                      aplicarSeleccionImportada(
+                        equipo.integrantes,
+                        `equipo «${equipo.nombre}»`
+                      )
+                    }
+                    disabled={ocupado}
+                  >
+                    Cargar en formación
+                  </button>{" "}
+                  <button
+                    type="button"
                     onClick={() => iniciarEdicionEquipo(equipo)}
                     disabled={ocupado}
                   >
@@ -732,6 +779,28 @@ export function GestorEquipos() {
             </p>
           </article>
         )}
+      </section>
+
+      <section aria-labelledby="titulo-importar-seleccion">
+        <h2 id="titulo-importar-seleccion">Importar selección de héroes</h2>
+        <p>
+          Pega un arreglo JSON externo de IDs. Se valida con{" "}
+          <code>normalizarIds</code> para conservar solo enteros positivos
+          únicos sin ocultar errores del formulario de guardado.
+        </p>
+        <form onSubmit={importarSeleccionJson}>
+          <label htmlFor="seleccion-json">Selección JSON de IDs</label>
+          <input
+            id="seleccion-json"
+            type="text"
+            value={seleccionJson}
+            onChange={(e) => setSeleccionJson(e.target.value)}
+            placeholder='Ej. [2, "2", 0, -3, 1.5, true, 2, 9]'
+          />
+          <button type="submit" disabled={ocupado}>
+            Importar selección
+          </button>
+        </form>
       </section>
     </div>
   );
