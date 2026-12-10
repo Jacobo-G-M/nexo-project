@@ -1,0 +1,99 @@
+name: Calidad
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias de la raíz
+        run: npm ci
+
+      - name: Instalar dependencias de subproyectos para pruebas integradas
+        run: |
+          npm ci --prefix apps/web
+          npm ci --prefix labs/signals
+
+      - name: Ejecutar linter
+        run: npm run lint
+
+      - name: Comprobar formato
+        run: npm run format:check
+
+      - name: Comprobar tipos
+        run: npm run typecheck
+
+      - name: Ejecutar pruebas
+        run: npm test -- --run
+
+      - name: Compilar laboratorio Vite
+        run: npm run build
+
+  verificar-web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Instalar dependencias de apps/web
+        run: npm ci
+
+      - name: Ejecutar linter de apps/web
+        run: npm run lint
+
+      - name: Comprobar tipos de apps/web
+        run: npx tsc --noEmit
+
+      - name: Compilar apps/web
+        env:
+          NEXT_PUBLIC_NEXO_API: https://frontend-ucaldas-yanethm.fly.dev/api/nexo/v2
+        run: npm run build
+
+  verificar-signals:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: labs/signals
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: labs/signals/package-lock.json
+
+      - name: Instalar dependencias de labs/signals
+        run: npm ci
+
+      - name: Ejecutar linter de labs/signals
+        run: npm run lint
+
+      - name: Compilar labs/signals
+        run: npm run build
