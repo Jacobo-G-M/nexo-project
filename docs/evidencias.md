@@ -454,10 +454,26 @@ Cada tema necesita implementación y prueba. Este archivo no es una calificació
 
 ## Módulo 6 · Performance web
 
-Archivo y símbolo:
-Prueba o captura:
-Qué aprendí:
-Pendiente:
+**Requisito:** implementar `crearCacheCatalogo<T>(cargar)` en `apps/web/lib/cacheCatalogo.ts` devolviendo `{ obtener, invalidar }` de modo que `obtener()` reutilice tanto el resultado exitoso como una petición pendiente simultánea, `invalidar()` fuerce una nueva carga en la siguiente llamada, un error nunca quede cacheado y una petición antigua invalidada que resuelva tarde no pise la caché nueva; usarla exclusivamente para el catálogo público (nunca para datos privados entre sesiones), añadir un botón `Actualizar` que invalide, registrar peticiones/tiempos antes y después y ejecutar Lighthouse tres veces en las mismas condiciones contra `apps/web` en producción (`npm run build` + `npm start`).
+
+**Dónde:**
+- `apps/web/lib/cacheCatalogo.ts`, líneas 1-91 → `crearCacheCatalogo<T>(cargar)` con bandera `tieneValor`, promesa en vuelo `pendiente` y contador `version` (evita que respuestas tardías de peticiones invalidadas sobrescriban la caché nueva y limpia `pendiente` tras rechazos); además `obtenerPaginaCatalogoCacheada(pagina)`, `invalidarCacheCatalogo(pagina?)` y `reiniciarCachesCatalogo()` exclusivos del catálogo público.
+- `apps/web/components/CatalogoPaginado.tsx`, líneas 1-125 → consulta páginas mediante `obtenerPaginaCatalogoCacheada(destino)`, muestra el tiempo de la última lectura en `ms` y añade el botón `Actualizar` que llama a `invalidarCacheCatalogo(paginaActual)` antes de recargar.
+- `tests/cacheCatalogo.test.ts`, líneas 1-155 → 6 pruebas unitarias en Vitest cubriendo deduplicación de lecturas simultáneas, reutilización en caché, recarga tras `invalidar()`, reintento tras fallo, no sobrescritura por respuesta tardía (resolviendo antes o después de la nueva) y caché por página sobre `fetch`.
+
+**Cómo se comprueba:**
+- Pruebas del editor del taller en el navegador (`apps/web/lib/cacheCatalogo.ts`) → aprobadas (dos lecturas simultáneas hacen una carga, invalidación fuerza recarga, error permite reintentar y pendiente antigua no pisa la nueva).
+- `npx vitest run tests/cacheCatalogo.test.ts` → 6 de 6 casos en verde (298 ms).
+- Suite acumulada (`npm test`) → `Test Files 21 passed (21)`, `Tests 162 passed (162)` en 1.46 s.
+- Medición real de deduplicación contra `GET /api/nexo/v2/heroes?pagina=1` (2 lecturas simultáneas + 2 posteriores): **antes (sin caché)** = `4` peticiones HTTP en `1088 ms`; **después (con `crearCacheCatalogo`)** = `1` petición HTTP en `238 ms` (las 2 lecturas posteriores en caché en `0 ms`); tras `invalidar()` = recarga fresca en `242 ms` (`2` peticiones totales).
+- Lighthouse (3 corridas en las mismas condiciones contra `apps/web` en producción `npm run build` + `npm start`, ruta `/catalogo`, Chromium headless):
+  - Corrida 1: Performance `94`, Accessibility `100`, Best Practices `100` (`FCP 0.8 s`, `LCP 2.5 s`, `CLS 0.11`, `TBT 40 ms`).
+  - Corrida 2: Performance `95`, Accessibility `100`, Best Practices `100` (`FCP 0.8 s`, `LCP 2.4 s`, `CLS 0.11`, `TBT 50 ms`).
+  - Corrida 3: Performance `95`, Accessibility `100`, Best Practices `100` (`FCP 0.8 s`, `LCP 2.4 s`, `CLS 0.11`, `TBT 40 ms`).
+- Raíz: `npm run lint` (0 errores/warnings), `npm run format:check` (`All matched files use Prettier code style!`), `npm run typecheck` (exit 0) y `npm run build` (`128 modules transformed`, 187 ms).
+- `apps/web`: `npx tsc --noEmit` (exit 0), `npm run lint` (0 errores/warnings) y `npm run build` (Next.js 16.5.1, compilado en 477 ms).
+
+**Decisión propia:** usé un contador monotónico `version` combinado con `tieneValor` (en vez de comprobar `if (valor)`) para soportar cualquier tipo genérico `T` y garantizar que una promesa anterior invalidada jamás sobrescriba la caché nueva ni limpie la promesa en vuelo más reciente; mantuve el mapa `cachesPorPagina` estrictamente acotado al catálogo público (evitando mezclar datos privados entre sesiones) y conecté el botón `Actualizar` en `CatalogoPaginado.tsx` para invalidar la página activa y medir en pantalla el tiempo de lectura. Commit `3ea615b`.
 
 ## Módulo 6 · Desarrollo asistido por IA
 
